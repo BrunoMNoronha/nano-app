@@ -24,8 +24,7 @@
   --tap: 48px;
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     --bg: #0d1620;
     --surface: #16222e;
     --text: #e6edf3;
@@ -36,7 +35,6 @@
     --accent-soft: #1b3047;
     --done: #3ccf8a;
   }
-}
 
 /* ===== Base ===== */
 * { box-sizing: border-box; }
@@ -147,12 +145,64 @@ dialog label { display: flex; flex-direction: column; gap: 6px; font-weight: 600
 .toast.is-visible { opacity: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+:root { color-scheme:light; --paper:#fff; --edge:#dfe5eb; --bg:#f4f6f9; }
+:root[data-theme="dark"] { color-scheme:dark; --paper:#19232e; --edge:#324151; --bg:#101720; }
+body { background:var(--bg); font-family:system-ui,sans-serif; }
+.app { box-sizing:border-box; max-width:520px; padding:16px 16px calc(32px + env(safe-area-inset-bottom)); }
+.tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.tools a { display:inline-flex; align-items:center; min-height:44px; font-weight:750; color:inherit; text-decoration:none; }
+.tools label { display:flex; align-items:center; gap:8px; font-size:.875rem; color:var(--muted); }
+.tools select { background:var(--paper); color:inherit; border:1px solid var(--edge); border-radius:14px; font:inherit; min-height:44px; padding:0 10px; }
+.app h1 { font-size:1.65rem; letter-spacing:-.045em; }
+.app .card { border:1px solid var(--edge); background:var(--paper); border-radius:22px; padding:18px; box-shadow:0 4px 14px #10203005; }
+.app .btn,.app .open,.app .field { border-radius:14px; min-height:48px; }
+:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .btn,.open { transition:transform .14s ease; }
+  .btn:enabled:active,.open:active { transform:scale(.97); }
+}
+
+h1 svg { color:var(--accent); vertical-align:middle; }
+.progress .ring { width:min(100%,196px); height:auto; aspect-ratio:1; }
+.actions { margin-top:0; }
+.quick .btn { background:var(--accent-soft); color:var(--accent); border:none; padding:0 2px; font-size:.95rem; }
+.log li { padding:12px 0; }
+
 </style>
 </head>
 <body>
 <div class="app">
+  <nav class="tools" aria-label="Navegação e aparência">
+    <a href="./index.html">← Início</a>
+    <label>Tema <select id="theme">
+      <option value="auto">Sistema</option>
+      <option value="light">Claro</option>
+      <option value="dark">Escuro</option>
+    </select></label>
+  </nav>
+  <script>
+  (() => {
+    const picker = document.getElementById('theme');
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme() {
+      document.documentElement.dataset.theme = picker.value === 'auto'
+        ? (system.matches ? 'dark' : 'light') : picker.value;
+    }
+    try {
+      const saved = localStorage.getItem('nano:theme');
+      if (['light', 'dark'].includes(saved)) picker.value = saved;
+    } catch {}
+    applyTheme();
+    system.addEventListener('change', applyTheme);
+    picker.onchange = () => {
+      applyTheme();
+      try { localStorage.setItem('nano:theme', picker.value); } catch {}
+    };
+  })();
+  </script>
   <header>
-    <h1><svg width="22" height="26" viewBox="0 0 24 28" fill="currentColor" aria-hidden="true"><path d="M12 1C9 6 2 13 2 18a10 10 0 0 0 20 0C22 13 15 6 12 1Z"/></svg> nano-water</h1>
+    <h1><svg width="22" height="26" viewBox="0 0 24 28" fill="currentColor" aria-hidden="true"><path d="M12 1C9 6 2 13 2 18a10 10 0 0 0 20 0C22 13 15 6 12 1Z"/></svg> Hidratação</h1>
     <button class="icon-btn" id="open-settings" aria-label="Configurar meta">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
@@ -171,6 +221,16 @@ dialog label { display: flex; flex-direction: column; gap: 6px; font-weight: 600
     </div>
   </main>
 
+  <div class="actions">
+    <div class="quick" id="quick"></div>
+    <form class="row" id="custom-form">
+      <label for="custom-ml" class="sr-only">Quantidade personalizada em ml</label>
+      <input class="field" id="custom-ml" type="number" inputmode="numeric" min="1" max="5000" placeholder="Outro valor (ml)">
+      <button class="btn btn-primary" type="submit" style="padding:0 20px">Adicionar</button>
+    </form>
+    <button class="btn btn-ghost" id="undo" type="button">Desfazer último</button>
+  </div>
+
   <section class="card" aria-labelledby="week-title">
     <h2 id="week-title">Últimos 7 dias</h2>
     <div class="week" id="week"></div>
@@ -181,15 +241,7 @@ dialog label { display: flex; flex-direction: column; gap: 6px; font-weight: 600
     <ul class="log" id="log"></ul>
   </section>
 
-  <div class="actions">
-    <div class="quick" id="quick"></div>
-    <form class="row" id="custom-form">
-      <label for="custom-ml" class="sr-only">Quantidade personalizada em ml</label>
-      <input class="field" id="custom-ml" type="number" inputmode="numeric" min="1" max="5000" placeholder="Outro valor (ml)">
-      <button class="btn btn-primary" type="submit" style="padding:0 20px">Adicionar</button>
-    </form>
-    <button class="btn btn-ghost" id="undo" type="button">Desfazer último</button>
-  </div>
+
 </div>
 
 <p id="storage-warning" role="status" hidden style="max-width:480px;margin:16px auto;padding:16px">Não foi possível acessar o armazenamento. Os registros desta sessão podem ser perdidos ao fechar ou recarregar.</p>
