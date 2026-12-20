@@ -10,7 +10,7 @@
 <style>
 /* Tokens */
 :root { color-scheme: light dark; --bg:#eef6f5; --card:#fff; --ink:#142b2a; --muted:#486461; --line:#c9dcd9; --accent:#087265; --on:#fff; --soft:#d8f0eb; --danger:#a33434; }
-@media (prefers-color-scheme:dark) { :root { --bg:#101b1b; --card:#192b2a; --ink:#ecf6f4; --muted:#b1cbc6; --line:#3c5955; --accent:#69d9c4; --on:#10201d; --soft:#25443e; --danger:#ffaaa7; } }
+:root[data-theme="dark"] { --bg:#101b1b; --card:#192b2a; --ink:#ecf6f4; --muted:#b1cbc6; --line:#3c5955; --accent:#69d9c4; --on:#10201d; --soft:#25443e; --danger:#ffaaa7; }
 /* Base */
 * { box-sizing:border-box; }
 html,body { margin:0; }
@@ -49,20 +49,79 @@ details summary { min-height:44px; cursor:pointer; padding:8px 0; font-weight:65
 .note { border-left:4px solid var(--accent); padding-left:12px; }
 .error { color:var(--danger); }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; } }
+
+:root { color-scheme:light; --paper:#fff; --edge:#dfe5eb; --bg:#f4f6f9; }
+:root[data-theme="dark"] { color-scheme:dark; --paper:#19232e; --edge:#324151; --bg:#101720; }
+body { background:var(--bg); font-family:system-ui,sans-serif; }
+.app { box-sizing:border-box; max-width:520px; padding:16px 16px calc(32px + env(safe-area-inset-bottom)); }
+.tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.tools a { display:inline-flex; align-items:center; min-height:44px; font-weight:750; color:inherit; text-decoration:none; }
+.tools label { display:flex; align-items:center; gap:8px; font-size:.875rem; color:var(--muted); }
+.tools select { background:var(--paper); color:inherit; border:1px solid var(--edge); border-radius:14px; font:inherit; min-height:44px; padding:0 10px; }
+.app h1 { font-size:1.65rem; letter-spacing:-.045em; }
+.app .card { border:1px solid var(--edge); background:var(--paper); border-radius:22px; padding:18px; box-shadow:0 4px 14px #10203005; }
+.app .btn,.app .open,.app .field { border-radius:14px; min-height:48px; }
+:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .btn,.open { transition:transform .14s ease; }
+  .btn:enabled:active,.open:active { transform:scale(.97); }
+}
+
+.hero .value { color:var(--accent); font-size:clamp(2rem,10vw,3rem); letter-spacing:-.05em; }
+#trend { width:100%; display:block; color:var(--accent); }
+#trend[hidden] { display:none; }
+#change { font-size:.9rem; }
+main.stack { gap:16px; }
+.list li { flex-wrap:wrap; }
+
 </style>
 </head>
 <body>
 <div class="app">
-<header><h1>nano-weight</h1><span aria-hidden="true">⚖</span></header>
+  <nav class="tools" aria-label="Navegação e aparência">
+    <a href="./index.html">← Início</a>
+    <label>Tema <select id="theme">
+      <option value="auto">Sistema</option>
+      <option value="light">Claro</option>
+      <option value="dark">Escuro</option>
+    </select></label>
+  </nav>
+  <script>
+  (() => {
+    const picker = document.getElementById('theme');
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme() {
+      document.documentElement.dataset.theme = picker.value === 'auto'
+        ? (system.matches ? 'dark' : 'light') : picker.value;
+    }
+    try {
+      const saved = localStorage.getItem('nano:theme');
+      if (['light', 'dark'].includes(saved)) picker.value = saved;
+    } catch {}
+    applyTheme();
+    system.addEventListener('change', applyTheme);
+    picker.onchange = () => {
+      applyTheme();
+      try { localStorage.setItem('nano:theme', picker.value); } catch {}
+    };
+  })();
+  </script>
+<header><h1>Pesagens</h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7 9Q12 5 17 9M12 12l2-4"/></svg></header>
 <main class="stack">
 <section class="card hero" aria-labelledby="current-title">
 <h2 id="current-title">Última pesagem</h2>
 <output class="value" id="latest">—</output>
 <p class="muted" id="latest-date">Sem pesagens salvas</p>
-<span class="status" id="status" role="status">Desconectado</span>
+<svg id="trend" viewBox="0 0 300 88" aria-hidden="true" hidden>
+  <path d="M6 78H294" stroke="var(--line)"/>
+  <polyline id="curve" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none"/>
+  <circle id="point" r="5" fill="currentColor"/>
+</svg>
+<p class="muted" id="change"></p>
 </section>
 <section class="card stack" aria-labelledby="connect-title">
 <h2 id="connect-title">Ler balança</h2>
+<span class="status" id="status" role="status">Desconectado</span>
 <p class="muted">Ligue a balança e toque em conectar. A seleção do aparelho é feita pelo navegador.</p>
 <div class="row"><button class="btn primary" id="connect" type="button">Conectar balança</button><button class="btn" id="disconnect" type="button" disabled>Desconectar</button></div>
 <p id="support" class="note" hidden></p>
@@ -251,7 +310,30 @@ async function connect(explore) {
 }
 function onDisconnected() { cleanup(); log('Dispositivo desconectado.'); }
 // Interface
+function renderTrend() {
+  const recent = records.slice(-14);
+  $('trend').hidden = recent.length < 2;
+  if (recent.length < 2) {
+    $('change').textContent = 'O gráfico aparece a partir da segunda pesagem.';
+    return;
+  }
+  const kg = recent.map(r => r.kg);
+  const low = Math.min(...kg);
+  const high = Math.max(...kg);
+  const mid = (high + low) / 2;
+  const y = value => 44 - (value - mid) * 64 / Math.max(1, high - low);
+  $('curve').setAttribute('points', kg.map((v,i) =>
+    [6 + 288 * i / (kg.length - 1), y(v)].join(',')).join(' '));
+  $('point').setAttribute('cx', 294);
+  $('point').setAttribute('cy', y(kg.at(-1)));
+  const diff = (kg.at(-1) - kg[0]).toLocaleString('pt-BR', {
+    signDisplay:'exceptZero', maximumFractionDigits:2
+  });
+  $('change').textContent = diff + ' kg nas últimas ' + kg.length + ' pesagens';
+}
+
 function render() {
+  renderTrend();
   const last = records.at(-1);
   $('latest').textContent = last ? formatKg(last.kg) : '—';
   $('latest-date').textContent = last ? formatDate(last.at) : 'Sem pesagens salvas';
@@ -282,6 +364,15 @@ function bindEvents() {
     try { await navigator.clipboard.writeText($('report').textContent); setStatus('Relatório copiado'); }
     catch { setStatus('Selecione e copie o relatório manualmente'); }
   });
+}
+if (!navigator.bluetooth) {
+  $('connect-title').parentElement.hidden = true;
+  $('diagnostics').hidden = true;
+  $('manual-form').querySelector('button').classList.add('primary');
+  const note = document.createElement('p');
+  note.className = 'muted';
+  note.textContent = 'O Bluetooth está indisponível neste navegador. Registre seu peso abaixo.';
+  $('manual-title').after(note);
 }
 render(); bindEvents();
 </script>
