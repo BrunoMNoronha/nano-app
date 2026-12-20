@@ -26,7 +26,13 @@ A restrição é o produto. Cada app caber em um único `.html` parece arbitrár
 
 No momento o repositório contém os seguintes apps:
 
-`nano-meds.html` — Gestão de remédios com marcação de doses diárias. Você cadastra cada remédio (nome, dosagem, frequência), e o app gera cápsulas tocáveis para registrar cada dose tomada ao longo do dia. As cápsulas resetam automaticamente na virada do dia, e o histórico recente fica armazenado localmente para futuras visualizações de adesão.
+**Meu dia** (`index.html`) reúne o consumo de água de hoje e a última pesagem. Toque em **Ocultar valores** para esconder os números no painel. Essa opção não bloqueia o acesso aos registros dentro dos apps.
+
+As telas usam uma única coluna e controles para toque. No seletor **Tema**, escolha Sistema, Claro ou Escuro. O navegador guarda a preferência localmente quando o armazenamento está disponível.
+
+Para compartilhar os dados entre o painel e os apps, abra os três na mesma origem (mesmo protocolo, domínio e porta) e no mesmo perfil do navegador. Ao abrir arquivos diretamente pelo disco, o navegador pode isolar o armazenamento de cada HTML. Nesse caso, o painel pode aparecer vazio mesmo quando há registros nos apps.
+
+Em Pesagens, o gráfico mostra até 14 registros em ordem cronológica, com espaçamento igual entre pesagens. A variação compara o primeiro e o último valor exibidos. Sem Web Bluetooth, use o formulário manual.
 
 `nano-water.html` — Registro de hidratação diária com meta configurável. Botões rápidos (200/300/500 ml) ou valor livre, anel de progresso do dia, desfazer o último registro e barras dos últimos 7 dias; o histórico dos últimos 30 dias (incluindo hoje) fica salvo localmente, com virada automática pela data local e aviso se o armazenamento falhar.
 
@@ -58,7 +64,7 @@ npx serve
 # Acesse http://localhost:8000
 ```
 
-**3. Publicação gratuita via GitHub Pages.** Em **Settings → Pages**, ative o Pages apontando para a branch principal e a raiz (`/`). Em poucos minutos cada arquivo `.html` vira uma URL pública. Por exemplo: `https://SEU-USUARIO.github.io/nano-app/nano-meds.html`. Adicione essa URL à tela inicial do celular e o app fica indistinguível de um aplicativo nativo instalado.
+**3. Publicação gratuita via GitHub Pages.** Em **Settings → Pages**, ative o Pages apontando para a branch principal e a raiz (`/`). Em poucos minutos cada arquivo `.html` vira uma URL pública. Por exemplo: `https://SEU-USUARIO.github.io/nano-app/index.html`. Adicione essa URL à tela inicial do celular e o app fica indistinguível de um aplicativo nativo instalado.
 
 ## Estrutura do repositório
 
@@ -66,7 +72,7 @@ A estrutura é deliberadamente plana. Cada nano-app é um arquivo na raiz, com n
 
 ```
 nano-app/
-├── nano-meds.html        # Gestão de remédios e doses
+├── index.html            # Painel Meu dia
 ├── nano-water.html       # Hidratação diária e histórico
 ├── nano-weight.html      # Pesagens e diagnóstico BLE
 ├── docs/                 # Convenções e notas de design (opcional)
@@ -110,7 +116,7 @@ Para ajustes em apps existentes (correções, melhorias de UX, otimizações), o
 
 A lista abaixo são ideias planejadas, sem ordem fixa nem compromisso de prazo. Servem mais para indicar a direção e convidar contribuições do que para prometer entregas.
 
-`nano-meds` — pronto. `nano-water` — pronto (meta, registros, desfazer e histórico local). `nano-weight` — pronto para testes com balança real. `nano-mood` — diário de humor em uma nota rápida por dia, com visualização semanal. `nano-habits` — checklist de hábitos diários com streak. `nano-budget` — registro de gastos pessoais ultraleve. `nano-timer` — pomodoro minimalista sem distração visual. Sugestões de novos apps são bem-vindas via Issues.
+`nano-water` — pronto (meta, registros, desfazer e histórico local). `nano-weight` — pronto para testes com balança real. `nano-mood` — diário de humor em uma nota rápida por dia, com visualização semanal. `nano-habits` — checklist de hábitos diários com streak. `nano-budget` — registro de gastos pessoais ultraleve. `nano-timer` — pomodoro minimalista sem distração visual. Sugestões de novos apps são bem-vindas via Issues.
 
 ## Licença
 
