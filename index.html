@@ -49,8 +49,7 @@ SOFTWARE.
   --radius: 18px;
   --tap: 48px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     --bg: #101b21;
     --ink: #edf4f7;
     --muted: #bbcbd6;
@@ -62,7 +61,6 @@ SOFTWARE.
     --on-water: #102035;
     --on-weight: #10201d;
   }
-}
 /* ===== Base ===== */
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -107,20 +105,75 @@ footer a { min-height: var(--tap); display: inline-flex; align-items: center; }
   .app { padding-inline: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .open:active { transform: none; } }
+
+:root { color-scheme:light; --paper:#fff; --edge:#dfe5eb; --bg:#f4f6f9; }
+:root[data-theme="dark"] { color-scheme:dark; --paper:#19232e; --edge:#324151; --bg:#101720; }
+body { background:var(--bg); font-family:system-ui,sans-serif; }
+.app { box-sizing:border-box; max-width:520px; padding:16px 16px calc(32px + env(safe-area-inset-bottom)); }
+.tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.tools a { display:inline-flex; align-items:center; min-height:44px; font-weight:750; color:inherit; text-decoration:none; }
+.tools label { display:flex; align-items:center; gap:8px; font-size:.875rem; color:var(--muted); }
+.tools select { background:var(--paper); color:inherit; border:1px solid var(--edge); border-radius:14px; font:inherit; min-height:44px; padding:0 10px; }
+.app h1 { font-size:1.65rem; letter-spacing:-.045em; }
+.app .card { border:1px solid var(--edge); background:var(--paper); border-radius:22px; padding:18px; box-shadow:0 4px 14px #10203005; }
+.app .btn,.app .open,.app .field { border-radius:14px; min-height:48px; }
+:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .btn,.open { transition:transform .14s ease; }
+  .btn:enabled:active,.open:active { transform:scale(.97); }
+}
+
+header { margin:22px 0; padding:0; }
+.info { padding:0; }
+.info .icon { float:right; width:32px; height:32px; margin:0 0 8px 8px; }
+.info h2 { font-size:1rem; color:var(--accent); margin:0 0 10px; }
+.info strong { display:block; font-size:2rem; letter-spacing:-.045em; font-variant-numeric:tabular-nums; }
+.info p { font-size:.93rem; }
+progress { display:block; width:100%; accent-color:var(--accent); height:10px; margin-top:14px; }
+#privacy { color:var(--muted); background:none; border:none; padding:0; min-height:44px; font:inherit; text-decoration:underline; }
+
 </style>
 </head>
 <body>
 <div class="app">
+  <nav class="tools" aria-label="Navegação e aparência">
+    <a href="./index.html">nano-app</a>
+    <label>Tema <select id="theme">
+      <option value="auto">Sistema</option>
+      <option value="light">Claro</option>
+      <option value="dark">Escuro</option>
+    </select></label>
+  </nav>
+  <script>
+  (() => {
+    const picker = document.getElementById('theme');
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme() {
+      document.documentElement.dataset.theme = picker.value === 'auto'
+        ? (system.matches ? 'dark' : 'light') : picker.value;
+    }
+    try {
+      const saved = localStorage.getItem('nano:theme');
+      if (['light', 'dark'].includes(saved)) picker.value = saved;
+    } catch {}
+    applyTheme();
+    system.addEventListener('change', applyTheme);
+    picker.onchange = () => {
+      applyTheme();
+      try { localStorage.setItem('nano:theme', picker.value); } catch {}
+    };
+  })();
+  </script>
   <header>
-    <h1>nano-app</h1>
-    <p>Utilitários simples, sem conta.</p>
+    <h1>Meu dia</h1>
+    <button id="privacy" hidden>Mostrar valores</button>
   </header>
   <main aria-label="Aplicativos disponíveis">
     <article class="card water" aria-labelledby="water-title">
       <div class="info">
         <span class="icon" aria-hidden="true"></span>
         <h2 id="water-title">Hidratação</h2>
-        <p>Registre seu consumo de água.</p>
+        <strong id="amount"></strong><p id="goal">Registre seu consumo de água.</p><progress hidden id="meter" aria-label="Meta diária"></progress>
       </div>
       <a class="open" href="./nano-water.html" aria-label="Abrir Hidratação">Abrir</a>
     </article>
@@ -128,7 +181,7 @@ footer a { min-height: var(--tap); display: inline-flex; align-items: center; }
       <div class="info">
         <span class="icon" aria-hidden="true"></span>
         <h2 id="weight-title">Pesagens</h2>
-        <p>Acompanhe seus registros de peso.</p>
+        <strong id="mass"></strong><p id="date">Acompanhe seus registros de peso.</p>
       </div>
       <a class="open" href="./nano-weight.html" aria-label="Abrir Pesagens">Abrir</a>
     </article>
@@ -138,5 +191,47 @@ footer a { min-height: var(--tap); display: inline-flex; align-items: center; }
     <a href="https://github.com/BrunoMNoronha/nano-app">Ver código no GitHub</a>
   </footer>
 </div>
+<script>
+const byId = id => document.getElementById(id);
+const privacy = byId('privacy');
+let masked = false;
+try { masked = localStorage.getItem('nano:masked') === '1'; } catch {}
+function read(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+function refresh() {
+  const now = new Date();
+  const day = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'),
+    String(now.getDate()).padStart(2,'0')].join('-');
+  const water = read('nano-water:data');
+  const entries = water?.days?.[day];
+  const total = Array.isArray(entries) ? entries.reduce((sum,r) =>
+    sum + (Number.isFinite(r?.ml) ? r.ml : 0), 0) : 0;
+  const goal = Number.isFinite(water?.goal) ? water.goal : 2000;
+  const records = read('nano-weight:data')?.records;
+  const last = Array.isArray(records) ? records.at(-1) : null;
+  privacy.hidden = false;
+  privacy.textContent = masked ? 'Mostrar valores' : 'Ocultar valores';
+  byId('amount').textContent = masked ? '•••' : total.toLocaleString('pt-BR') + ' ml';
+  byId('goal').textContent = masked ? 'Consumo de hoje' : 'Meta de hoje · ' + goal.toLocaleString('pt-BR') + ' ml';
+  const meter = byId('meter');
+  meter.hidden = masked;
+  meter.style.display = masked ? 'none' : 'block';
+  meter.max = goal;
+  meter.value = total;
+  byId('mass').textContent = masked ? '•••' : Number.isFinite(last?.kg) ? last.kg.toLocaleString('pt-BR') + ' kg' : '—';
+  byId('date').textContent = masked ? 'Última pesagem' : last ?
+    'Última pesagem · ' + new Date(last.at).toLocaleDateString('pt-BR') : 'Nenhuma pesagem salva';
+}
+privacy.onclick = () => {
+  masked = !masked;
+  try { localStorage.setItem('nano:masked', masked ? '1' : '0'); } catch {}
+  refresh();
+};
+addEventListener('pageshow', refresh);
+addEventListener('storage', refresh);
+setInterval(refresh, 60000);
+refresh();
+</script>
 </body>
 </html>
