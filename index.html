@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-index.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>nano-app</title>
-<!-- Icons: Tabler Icons (droplet, scale-outline), https://github.com/tabler/tabler-icons.
+<!-- Icons: Tabler Icons (droplet, scale-outline, pill), https://github.com/tabler/tabler-icons.
 MIT License
 
 Copyright (c) 2020-2026 Paweł Kuna
@@ -48,6 +48,9 @@ SOFTWARE.
   --weight-soft: #d8efeb;
   --on-water: #fff;
   --on-weight: #fff;
+  --meds: #b4235a;
+  --meds-soft: #f5e0e8;
+  --on-meds: #fff;
   --radius: 18px;
   --tap: 48px;
 }
@@ -63,6 +66,9 @@ SOFTWARE.
     --weight-soft: #25443e;
     --on-water: #102035;
     --on-weight: #10201d;
+    --meds: #dd9cb5;
+    --meds-soft: #2d2d36;
+    --on-meds: #201e23;
   }
 }
 /* ===== Base ===== */
@@ -85,10 +91,12 @@ main { display: grid; gap: 16px; }
 .card { background: var(--soft); border-radius: var(--radius); padding: 20px 14px 22px; display: grid; gap: 20px; }
 .water { --accent: var(--water); --soft: var(--water-soft); --on: var(--on-water); }
 .weight { --accent: var(--weight); --soft: var(--weight-soft); --on: var(--on-weight); }
+.meds { --accent: var(--meds); --soft: var(--meds-soft); --on: var(--on-meds); }
 .info { padding: 0 8px; }
 .icon { display: block; width: 64px; height: 64px; color: var(--accent); background: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; margin: 0 0 6px; }
 .water .icon { --icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M7.502%2019.423c2.602%202.105%206.395%202.105%208.996%200c2.602%20-2.105%203.262%20-5.708%201.566%20-8.546l-4.89%20-7.26c-.42%20-.625%20-1.287%20-.803%20-1.936%20-.397a1.376%201.376%200%200%200%20-.41%20.397l-4.893%207.26c-1.695%202.838%20-1.035%206.441%201.567%208.546%22%20%2F%3E%20%3C%2Fsvg%3E%20'); }
 .weight .icon { --icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M3%207a4%204%200%200%201%204%20-4h10a4%204%200%200%201%204%204v10a4%204%200%200%201%20-4%204h-10a4%204%200%200%201%20-4%20-4v-10%22%20%2F%3E%20%3Cpath%20d%3D%22M12%207c1.956%200%203.724%20.802%205%202.095l-2.956%202.904a3%203%200%200%200%20-2.038%20-.799a3%203%200%200%200%20-2.038%20.798l-2.956%20-2.903a6.979%206.979%200%200%201%205%20-2.095%22%20%2F%3E%20%3C%2Fsvg%3E%20'); }
+.meds .icon { --icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M4.5%2012.5l8%20-8a4.94%204.94%200%200%201%207%207l-8%208a4.94%204.94%200%200%201%20-7%20-7%22%20%2F%3E%20%3Cpath%20d%3D%22M8.5%208.5l7%207%22%20%2F%3E%20%3C%2Fsvg%3E'); }
 h2 { font-size: clamp(1.7rem, 7.5vw, 2rem); font-weight: 800; line-height: 1.13; letter-spacing: -.035em; margin: 0 0 5px; }
 .info p { color: var(--muted); font-size: 1.02rem; line-height: 1.4; margin: 0; }
 /* ===== Interactions ===== */
@@ -147,6 +155,15 @@ footer a { min-height: var(--tap); display: inline-flex; align-items: center; }
       </div>
       <a class="open" href="./nano-weight.html" aria-label="Abrir Pesagens">Abrir</a>
       <a class="download" href="./nano-weight.html" download="nano-weight.html" aria-label="Baixar HTML de Pesagens">Baixar HTML</a>
+    </article>
+    <article class="card meds" aria-labelledby="meds-title">
+      <div class="info">
+        <span class="icon" aria-hidden="true"></span>
+        <h2 id="meds-title">Remédios</h2>
+        <p>Marque as doses do dia.</p>
+      </div>
+      <a class="open" href="./nano-meds.html" aria-label="Abrir Remédios">Abrir</a>
+      <a class="download" href="./nano-meds.html" download="nano-meds.html" aria-label="Baixar HTML de Remédios">Baixar HTML</a>
     </article>
   </main>
   <footer>
