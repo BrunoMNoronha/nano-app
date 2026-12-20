@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf7f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1410" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Caixa simples para vendedor informal: vendas rápidas, troco, Pix com valor e fechamento do dia. Offline, sem conta.">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/pdv-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-pdv.png">
+<link rel="manifest" href="./manifest-pdv.webmanifest">
+<title>nano-pdv · Caixa</title>
+<style>
+/* Tokens */
+:root { color-scheme:light dark; --bg:#fbf7f1; --card:#fff; --ink:#2a1d12; --muted:#6b5442; --line:#e6d9ca; --accent:#a54a08; --on:#fff; --soft:#f8e6d3; --danger:#a33434; --tap:48px; }
+@media (prefers-color-scheme:dark) { :root { --bg:#1a1410; --card:#271e17; --ink:#f6ede4; --muted:#c7b3a1; --line:#46372a; --accent:#f6ad55; --on:#2a1606; --soft:#3e2d1f; --danger:#ffaaa7; } }
+/* Base */
+* { box-sizing:border-box; }
+html,body { margin:0; }
+body { background:var(--bg); color:var(--ink); font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+button,input,select,textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+button:disabled { opacity:.45; cursor:not-allowed; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+[hidden] { display:none!important; }
+/* Layout */
+.app { max-width:520px; min-height:100dvh; margin:auto; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); display:grid; align-content:start; gap:12px; }
+header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+h1 { font-size:1.35rem; margin:0; }
+h2 { font-size:1.05rem; margin:0 0 10px; }
+h3 { font-size:.95rem; margin:8px 0 6px; color:var(--muted); }
+p { margin:0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; min-width:0; }
+.row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.row > * { flex:1; }
+.stack { display:grid; gap:10px; }
+/* Componentes */
+.btn { min-height:var(--tap); padding:8px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); font-weight:650; }
+.primary { background:var(--accent); border-color:var(--accent); color:var(--on); }
+.danger { color:var(--danger); }
+.field { width:100%; min-width:0; min-height:var(--tap); border:1px solid var(--line); border-radius:12px; background:var(--bg); padding:8px 12px; }
+label { display:grid; gap:4px; font-weight:600; }
+.muted,small { color:var(--muted); }
+.products { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.product { min-height:64px; padding:6px; border-radius:12px; border:1px solid var(--line); background:var(--soft); display:grid; place-items:center; text-align:center; font-weight:650; overflow-wrap:anywhere; }
+.product small { display:block; font-weight:500; }
+.amount { font-size:2.2rem; font-weight:750; text-align:right; font-variant-numeric:tabular-nums; margin:0 0 8px; }
+.keypad { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:8px; }
+.keypad .btn { min-height:52px; font-size:1.25rem; }
+#add-amount,#clear-cart { width:100%; }
+.list { list-style:none; margin:0; padding:0; }
+.list li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+.list li:first-child { border-top:0; }
+.mini { min-height:44px; min-width:44px; padding:4px 10px; }
+.total { display:flex; justify-content:space-between; align-items:baseline; font-size:1.2rem; margin:10px 0; font-variant-numeric:tabular-nums; }
+.total strong { font-size:1.6rem; }
+.pay { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; position:sticky; bottom:calc(8px + env(safe-area-inset-bottom)); }
+.pay .btn { min-height:56px; }
+.canceled { text-decoration:line-through; color:var(--muted); }
+.qr { display:grid; place-items:center; background:#fff; border-radius:12px; padding:8px; }
+.qr svg { width:min(64vw,240px); height:auto; }
+.code { width:100%; min-height:80px; font:.75rem/1.35 ui-monospace,SFMono-Regular,monospace; resize:none; border:1px solid var(--line); border-radius:12px; background:var(--bg); padding:8px; overflow-wrap:anywhere; }
+.note { border-left:4px solid var(--accent); padding-left:10px; }
+.stat { display:flex; justify-content:space-between; padding:4px 0; font-variant-numeric:tabular-nums; }
+.error { color:var(--danger); }
+dialog { border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--ink); width:min(calc(100% - 24px),440px); max-height:calc(100dvh - 32px); padding:16px; }
+dialog::backdrop { background:rgb(0 0 0 / .45); }
+.message:empty { display:none; }
+/* Instalação */
+.install-row { text-align:center; }
+.install-open { min-height:var(--tap); padding:0 16px; border:0; background:transparent; color:var(--accent); font-weight:650; text-decoration:underline; }
+#install-panel { inset:auto 0 max(16px,env(safe-area-inset-bottom)) 0; margin:0 auto; }
+#install-panel::backdrop { background:transparent; }
+#install-panel:popover-open { display:grid; gap:12px; }
+#install-panel ul { margin:0; padding-left:20px; display:grid; gap:6px; }
+/* Estados */
+.toast { position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:999px; font-size:.95rem; opacity:0; pointer-events:none; transition:opacity .2s; }
+.toast.is-visible { opacity:1; }
+@media (prefers-reduced-motion:reduce) { * { transition:none!important; } }
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>nano-pdv</h1><div class="row" style="flex:0 0 auto"><button class="btn" id="open-day" type="button">Fechamento</button><button class="btn" id="open-settings" type="button" aria-label="Configurações">⚙</button></div></header>
+<main class="stack">
+<section class="products" id="products" aria-label="Produtos"></section>
+<section class="card" aria-label="Valor avulso">
+<p class="amount" id="amount" aria-live="polite">R$ 0,00</p>
+<div class="keypad" id="keypad"></div>
+<button class="btn" id="add-amount" type="button">Adicionar valor</button>
+</section>
+<section class="card" aria-labelledby="cart-title">
+<h2 id="cart-title">Venda atual</h2>
+<ul class="list" id="cart"></ul>
+<p class="total"><span>Total</span><strong id="cart-total">R$ 0,00</strong></p>
+<button class="btn" id="clear-cart" type="button">Limpar venda</button>
+</section>
+<p id="storage-warning" class="error" role="status" hidden>Armazenamento indisponível. As vendas desta sessão podem se perder ao recarregar.</p>
+<p id="backup-warning" class="error" role="status" hidden>Os dados salvos anteriormente não puderam ser lidos por esta versão do app. Uma cópia de segurança foi mantida neste aparelho.</p>
+<div class="pay" aria-label="Forma de pagamento">
+<button class="btn primary" type="button" data-method="dinheiro">Dinheiro</button>
+<button class="btn primary" type="button" data-method="pix">Pix</button>
+<button class="btn primary" type="button" data-method="cartao">Cartão</button>
+</div>
+</main>
+<p class="install-row"><button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button></p>
+</div>
+
+<dialog id="cash-dialog" aria-labelledby="cash-title">
+<form method="dialog" class="stack">
+<h2 id="cash-title">Pagamento em dinheiro</h2>
+<p class="total"><span>Total</span><strong id="cash-total"></strong></p>
+<label for="cash-received">Valor recebido<input class="field" id="cash-received" inputmode="decimal" autocomplete="off" placeholder="Ex.: 50 ou 50,00"></label>
+<button class="btn" id="cash-exact" type="button">Valor exato</button>
+<p class="total"><span>Troco</span><strong id="cash-change">—</strong></p>
+<div class="row"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" id="cash-confirm" value="confirm" disabled>Registrar venda</button></div>
+</form>
+</dialog>
+
+<dialog id="pix-dialog" aria-labelledby="pix-title">
+<form method="dialog" class="stack">
+<h2 id="pix-title">Pagamento com Pix</h2>
+<p class="total"><span>Valor</span><strong id="pix-amount"></strong></p>
+<div class="qr" id="pix-qr" role="img" aria-label="QR code Pix com o valor da venda"></div>
+<label for="pix-code">Pix copia e cola<textarea class="code" id="pix-code" readonly></textarea></label>
+<button class="btn" id="pix-copy" type="button">Copiar código</button>
+<p class="note">Confira no app do seu banco se o Pix chegou antes de registrar. Este app não confirma recebimentos.</p>
+<div class="row"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="confirm">Recebido, registrar</button></div>
+</form>
+</dialog>
+
+<dialog id="day-dialog" aria-labelledby="day-title">
+<div class="stack">
+<h2 id="day-title">Fechamento de hoje</h2>
+<div id="day-summary"></div>
+<h3>Mais vendidos</h3>
+<ul class="list" id="day-top"></ul>
+<h3>Vendas</h3>
+<ul class="list" id="day-sales"></ul>
+<button class="btn" type="button" data-close>Fechar</button>
+</div>
+</dialog>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+<div class="stack">
+<h2 id="settings-title">Configurações</h2>
+<h3>Produtos (até 12)</h3>
+<ul class="list" id="product-list"></ul>
+<form id="product-form" class="stack">
+<div class="row"><label for="product-name">Nome<input class="field" id="product-name" maxlength="30" autocomplete="off" required placeholder="Ex.: 🍫 Brigadeiro"></label><label for="product-price">Preço<input class="field" id="product-price" inputmode="decimal" autocomplete="off" required placeholder="Ex.: 3,50"></label></div>
+<button class="btn" type="submit">Adicionar produto</button>
+</form>
+<p class="message error" id="product-message" role="status"></p>
+<h3>Pix</h3>
+<form id="pix-form" class="stack">
+<label for="pix-type">Tipo de chave<select class="field" id="pix-type"><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="phone">Celular</option><option value="email">E-mail</option><option value="evp">Chave aleatória</option></select></label>
+<label for="pix-key">Chave<input class="field" id="pix-key" autocomplete="off" required></label>
+<label for="pix-name">Nome do recebedor<input class="field" id="pix-name" maxlength="25" autocomplete="off" required></label>
+<label for="pix-city">Cidade<input class="field" id="pix-city" maxlength="15" autocomplete="off" required></label>
+<button class="btn" type="submit">Salvar Pix</button>
+</form>
+<p class="message" id="pix-message" role="status"></p>
+<h3>Dados</h3>
+<p class="muted">Salve uma cópia para trocar de aparelho ou recuperar suas vendas. O arquivo não é protegido: guarde-o com cuidado.</p>
+<button class="btn" id="export-data" type="button">Exportar</button>
+<button class="btn" id="import-data" type="button">Importar</button>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<button class="btn" id="undo-import" type="button" hidden>Desfazer última importação</button>
+<p class="message" id="data-message" role="status"></p>
+<button class="btn" type="button" data-close>Fechar</button>
+</div>
+</dialog>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+<form method="dialog" class="stack">
+<h2 id="import-title">Importar dados</h2>
+<p id="import-summary"></p>
+<p id="import-config" hidden></p>
+<p id="import-empty" hidden>Nada a importar: as vendas do arquivo já estão neste aparelho ou são inválidas.</p>
+<div class="row"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" id="import-confirm" value="confirm">Importar</button></div>
+</form>
+</dialog>
+
+<dialog id="install-panel" popover="manual" aria-labelledby="install-title">
+<h2 id="install-title">Instalar no celular</h2>
+<button class="btn primary" id="install-now" type="button" hidden>Instalar agora</button>
+<ul>
+<li><strong>Android (Chrome):</strong> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.</li>
+<li><strong>iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”.</li>
+</ul>
+<p>Abre como app e funciona offline. Suas vendas ficam só neste aparelho.</p>
+<button class="btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+// Constantes e estado
+const KEY = 'nano-pdv:data';
+const VERSION = 1;
+const APP_NAME = 'nano-pdv';
+const EXPORT_FORMAT = 1;
+const MAX_IMPORT_BYTES = 1_000_000;
+const UNDO_KEY = 'nano-pdv:undo';
+const BACKUP_KEY = `${KEY}:backup`;
+const MAX_PRODUCTS = 12;
+const MAX_SALES = 5000;
+const MAX_CENTS = 9_999_999;
+const METHODS = { dinheiro: 'Dinheiro', pix: 'Pix', cartao: 'Cartão' };
+const $ = id => document.getElementById(id);
+const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const brl = cents => money.format(cents / 100);
+let backupNotice = false;
+let storageFailed = false;
+let pendingImport = null;
+let data = loadData();
+let cart = [];
+let typed = '';
+
+// Persistência (dinheiro sempre em centavos inteiros)
+function emptyData() { return { version: VERSION, products: [], pix: null, sales: [] }; }
+function isCents(n, min = 1) { return Number.isInteger(n) && n >= min && n <= MAX_CENTS; }
+function isSupported(raw) { return raw?.version === VERSION && Array.isArray(raw.products) && Array.isArray(raw.sales); }
+function cleanProducts(list) {
+  return list.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.trim() && p.name.length <= 30 && isCents(p.cents))
+    .slice(0, MAX_PRODUCTS).map(p => ({ id: p.id, name: p.name.trim(), cents: p.cents }));
+}
+function cleanPix(pix) {
+  if (!pix || typeof pix !== 'object') return null;
+  try { return normalizePix(pix.type, pix.key, pix.name, pix.city); } catch { return null; }
+}
+function validSale(s) {
+  if (!s || typeof s.id !== 'string' || !Number.isFinite(s.at) || s.at <= 0 || !METHODS[s.method] || !Array.isArray(s.items) || !s.items.length) return false;
+  if (!s.items.every(i => i && typeof i.name === 'string' && isCents(i.cents) && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 999)) return false;
+  if (!isCents(s.total) || s.total !== s.items.reduce((sum, i) => sum + i.cents * i.qty, 0)) return false;
+  if (s.received !== undefined && !(Number.isInteger(s.received) && s.received >= s.total && s.received <= MAX_CENTS * 10)) return false;
+  return s.canceled === undefined || (Number.isFinite(s.canceled?.at) && typeof s.canceled.reason === 'string');
+}
+function cleanSales(list) { return list.filter(validSale).sort((a, b) => a.at - b.at).slice(-MAX_SALES); }
+function cleanData(raw) { return { version: VERSION, products: cleanProducts(raw.products), pix: cleanPix(raw.pix), sales: cleanSales(raw.sales) }; }
+// Dados que esta versão não sabe ler são copiados para BACKUP_KEY antes de qualquer gravação.
+function loadData() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw === null) return emptyData();
+    const parsed = JSON.parse(raw);
+    if (isSupported(parsed)) return cleanData(parsed);
+  } catch { if (raw === null) { storageFailed = true; return emptyData(); } }
+  try { if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw); backupNotice = true; }
+  catch { storageFailed = true; }
+  return emptyData();
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); storageFailed = false; } catch { storageFailed = true; }
+  $('storage-warning').hidden = !storageFailed;
+}
+function newId() { return crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`; }
+function dayKey(at) { const d = new Date(at); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+// Aceita "50", "50,5", "1.234,56" ou "12.50"; devolve centavos ou null.
+function parseMoney(text) {
+  let value = String(text).trim().replace(/\s|R\$/g, '');
+  if (!value) return null;
+  if (value.includes(',')) value = value.replace(/\./g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) return null;
+  const cents = Math.round(Number(value) * 100);
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
+// Pix: BR Code estático (EMV QRCPS-MPM) com CRC16-CCITT-FALSE
+function ascii(text, max) { return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 .\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, max); }
+function digitsOf(text) { return String(text).replace(/\D/g, ''); }
+function validCpf(d) {
+  if (!/^\d{11}$/.test(d) || /^(\d)\1+$/.test(d)) return false;
+  const check = n => { let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return check(9) === Number(d[9]) && check(10) === Number(d[10]);
+}
+function validCnpj(d) {
+  if (!/^\d{14}$/.test(d) || /^(\d)\1+$/.test(d)) return false;
+  const check = n => { const w = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2]; const s = w.reduce((sum, x, i) => sum + x * Number(d[i]), 0) % 11; return s < 2 ? 0 : 11 - s; };
+  return check(12) === Number(d[12]) && check(13) === Number(d[13]);
+}
+function normalizePix(type, key, name, city) {
+  let value = String(key ?? '').trim();
+  if (type === 'cpf') { value = digitsOf(value); if (!validCpf(value)) throw new Error('CPF inválido.'); }
+  else if (type === 'cnpj') { value = digitsOf(value); if (!validCnpj(value)) throw new Error('CNPJ inválido.'); }
+  else if (type === 'phone') {
+    let d = digitsOf(value);
+    if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+    if (!/^[1-9]{2}9?\d{8}$/.test(d)) throw new Error('Celular inválido: use DDD + número.');
+    value = `+55${d}`;
+  } else if (type === 'email') { value = value.toLowerCase(); if (value.length > 77 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error('E-mail inválido.'); }
+  else if (type === 'evp') { value = value.toLowerCase(); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) throw new Error('Chave aleatória inválida.'); }
+  else throw new Error('Tipo de chave inválido.');
+  const cleanName = ascii(name, 25), cleanCity = ascii(city, 15);
+  if (!cleanName) throw new Error('Informe o nome do recebedor.');
+  if (!cleanCity) throw new Error('Informe a cidade.');
+  return { type, key: value, name: cleanName, city: cleanCity };
+}
+function crc16(text) {
+  let crc = 0xffff;
+  for (const byte of new TextEncoder().encode(text)) {
+    crc ^= byte << 8;
+    for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+function tlv(id, value) {
+  if (value.length > 99) throw new Error('Campo Pix longo demais.');
+  return id + String(value.length).padStart(2, '0') + value;
+}
+function pixPayload(pix, cents) {
+  const body = tlv('00', '01') + tlv('26', tlv('00', 'br.gov.bcb.pix') + tlv('01', pix.key)) + tlv('52', '0000') + tlv('53', '986') +
+    (cents ? tlv('54', (cents / 100).toFixed(2)) : '') + tlv('58', 'BR') + tlv('59', pix.name) + tlv('60', pix.city) + tlv('62', tlv('05', '***')) + '6304';
+  return body + crc16(body);
+}
+
+// QR Code (modo byte, correção M, versões 1–10), sem dependências
+const QR_M = [null, [10,1,16,0,0], [16,1,28,0,0], [26,1,44,0,0], [18,2,32,0,0], [24,2,43,0,0], [16,4,27,0,0], [18,4,31,0,0], [22,2,38,2,39], [22,3,36,2,37], [26,4,43,1,44]];
+const QR_ALIGN = [null, [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50]];
+function gfMul(x, y) { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z; }
+function rsDivisor(degree) {
+  const result = new Array(degree).fill(0); result[degree - 1] = 1;
+  let root = 1;
+  for (let i = 0; i < degree; i++) {
+    for (let j = 0; j < degree; j++) { result[j] = gfMul(result[j], root); if (j + 1 < degree) result[j] ^= result[j + 1]; }
+    root = gfMul(root, 2);
+  }
+  return result;
+}
+function rsRemainder(bytes, divisor) {
+  const result = divisor.map(() => 0);
+  for (const b of bytes) { const factor = b ^ result.shift(); result.push(0); divisor.forEach((coef, i) => { result[i] ^= gfMul(coef, factor); }); }
+  return result;
+}
+function qrCodewords(bytes) {
+  let version = 1;
+  for (; version <= 10; version++) {
+    const [, b1, d1, b2, d2] = QR_M[version];
+    if (4 + (version < 10 ? 8 : 16) + bytes.length * 8 <= (b1 * d1 + b2 * d2) * 8) break;
+  }
+  if (version > 10) throw new Error('Dados longos demais para o QR code.');
+  const [ec, b1, d1, b2, d2] = QR_M[version], capacity = b1 * d1 + b2 * d2;
+  const bits = [];
+  const push = (value, len) => { for (let i = len - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
+  push(4, 4); push(bytes.length, version < 10 ? 8 : 16); bytes.forEach(b => push(b, 8));
+  push(0, Math.min(4, capacity * 8 - bits.length));
+  push(0, (8 - bits.length % 8) % 8);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((v, bit) => (v << 1) | bit, 0));
+  for (let pad = 0xec; data.length < capacity; pad ^= 0xec ^ 0x11) data.push(pad);
+  const divisor = rsDivisor(ec), blocks = [];
+  let offset = 0;
+  for (const [count, size] of [[b1, d1], [b2, d2]]) for (let i = 0; i < count; i++) { const chunk = data.slice(offset, offset += size); blocks.push([chunk, rsRemainder(chunk, divisor)]); }
+  const out = [];
+  for (let i = 0; i < Math.max(d1, d2); i++) for (const [chunk] of blocks) if (i < chunk.length) out.push(chunk[i]);
+  for (let i = 0; i < ec; i++) for (const [, ecc] of blocks) out.push(ecc[i]);
+  return { version, codewords: out };
+}
+function qrMatrix(text) {
+  const { version, codewords } = qrCodewords([...new TextEncoder().encode(text)]);
+  const size = version * 4 + 17;
+  const grid = Array.from({ length: size }, () => new Array(size).fill(false));
+  const fixed = Array.from({ length: size }, () => new Array(size).fill(false));
+  const setF = (x, y, dark) => { grid[y][x] = dark; fixed[y][x] = true; };
+  for (let i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = cx + dx, y = cy + dy, dist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (x >= 0 && x < size && y >= 0 && y < size) setF(x, y, dist !== 2 && dist !== 4);
+    }
+  }
+  const align = QR_ALIGN[version], last = align.length - 1;
+  align.forEach((ax, i) => align.forEach((ay, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setF(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  const drawFormat = mask => {
+    const value = mask; // nível M = 00
+    let rem = value;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    const bits = ((value << 10) | rem) ^ 0x5412, bit = i => ((bits >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) setF(8, i, bit(i));
+    setF(8, 7, bit(6)); setF(8, 8, bit(7)); setF(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) setF(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) setF(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) setF(8, size - 15 + i, bit(i));
+    setF(8, size - 8, true);
+  };
+  drawFormat(0);
+  if (version >= 7) {
+    let rem = version;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+    const bits = (version << 12) | rem;
+    for (let i = 0; i < 18; i++) { const dark = ((bits >>> i) & 1) === 1, a = size - 11 + i % 3, b = Math.floor(i / 3); setF(a, b, dark); setF(b, a, dark); }
+  }
+  let index = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+      const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - vert : vert;
+      if (!fixed[y][x] && index < codewords.length * 8) { grid[y][x] = ((codewords[index >>> 3] >>> (7 - (index & 7))) & 1) === 1; index++; }
+    }
+  }
+  const masks = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => (x * y) % 2 + (x * y) % 3 === 0,
+    (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0];
+  const applyMask = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fixed[y][x] && masks[m](x, y)) grid[y][x] = !grid[y][x]; };
+  let best = 0, bestScore = Infinity;
+  for (let m = 0; m < 8; m++) {
+    applyMask(m); drawFormat(m);
+    const score = qrPenalty(grid);
+    if (score < bestScore) { bestScore = score; best = m; }
+    applyMask(m);
+  }
+  applyMask(best); drawFormat(best);
+  return grid;
+}
+function qrPenalty(grid) {
+  const size = grid.length, lines = [];
+  for (let i = 0; i < size; i++) { lines.push(grid[i]); lines.push(grid.map(row => row[i])); }
+  let score = 0, dark = 0;
+  const finder = [1,0,1,1,1,0,1,0,0,0,0], finderRev = [...finder].reverse();
+  for (const line of lines) {
+    let run = 1;
+    for (let i = 1; i <= size; i++) {
+      if (i < size && line[i] === line[i - 1]) run++;
+      else { if (run >= 5) score += run - 2; run = 1; }
+    }
+    for (let i = 0; i + 11 <= size; i++) for (const pattern of [finder, finderRev]) if (pattern.every((v, k) => line[i + k] === (v === 1))) score += 40;
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (grid[y][x]) dark++;
+    if (x < size - 1 && y < size - 1 && grid[y][x] === grid[y][x + 1] && grid[y][x] === grid[y + 1][x] && grid[y][x] === grid[y + 1][x + 1]) score += 3;
+  }
+  return score + Math.floor(Math.abs(dark * 100 / (size * size) - 50) / 5) * 10;
+}
+function qrSvg(text) {
+  const grid = qrMatrix(text), size = grid.length + 8;
+  let path = '';
+  grid.forEach((row, y) => row.forEach((dark, x) => { if (dark) path += `M${x + 4},${y + 4}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+}
+
+// Venda
+function cartTotal() { return cart.reduce((sum, item) => sum + item.cents * item.qty, 0); }
+function addToCart(name, cents, productId = null) {
+  const existing = productId && cart.find(item => item.productId === productId);
+  if (existing) { if (existing.qty < 999) existing.qty++; }
+  else cart.push({ productId, name, cents, qty: 1 });
+  if (cartTotal() > MAX_CENTS) { if (existing) existing.qty--; else cart.pop(); showToast('Valor máximo da venda atingido'); }
+  renderCart();
+}
+function registerSale(method, received) {
+  const total = cartTotal();
+  if (!total) return;
+  const sale = { id: newId(), at: Date.now(), items: cart.map(({ name, cents, qty }) => ({ name, cents, qty })), total, method };
+  if (method === 'dinheiro') sale.received = received;
+  data.sales.push(sale);
+  data.sales = data.sales.slice(-MAX_SALES);
+  clearImportUndo();
+  persist();
+  cart = [];
+  renderCart();
+  showToast(`Venda de ${brl(total)} registrada${method === 'dinheiro' && received > total ? ` · troco ${brl(received - total)}` : ''}`);
+}
+function cancelSale(sale) {
+  const reason = prompt(`Cancelar a venda de ${brl(sale.total)}? Informe o motivo:`, '');
+  if (reason === null) return;
+  sale.canceled = { at: Date.now(), reason: reason.trim().slice(0, 80) || 'sem motivo' };
+  clearImportUndo();
+  persist();
+  renderDay();
+}
+function todaySales() { const today = dayKey(Date.now()); return data.sales.filter(s => dayKey(s.at) === today); }
+
+// Interface
+function renderProducts() {
+  $('products').replaceChildren(...data.products.map(product => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'product';
+    button.setAttribute('aria-label', `Adicionar ${product.name}, ${brl(product.cents)}`);
+    const price = document.createElement('small'); price.textContent = brl(product.cents);
+    button.append(product.name, price);
+    button.addEventListener('click', () => addToCart(product.name, product.cents, product.id));
+    return button;
+  }));
+  $('products').hidden = !data.products.length;
+}
+function renderAmount() { $('amount').textContent = brl(Number(typed || 0)); $('add-amount').disabled = !Number(typed || 0); }
+function renderCart() {
+  const items = cart.map((item, index) => {
+    const li = document.createElement('li'), label = document.createElement('span'), remove = document.createElement('button');
+    label.textContent = `${item.qty > 1 ? `${item.qty}× ` : ''}${item.name} · ${brl(item.cents * item.qty)}`;
+    remove.type = 'button'; remove.className = 'btn mini danger'; remove.textContent = '−';
+    remove.setAttribute('aria-label', `Remover um ${item.name}`);
+    remove.addEventListener('click', () => { if (--item.qty <= 0) cart.splice(index, 1); renderCart(); });
+    li.append(label, remove);
+    return li;
+  });
+  $('cart').replaceChildren(...items);
+  if (!items.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Toque em um produto ou digite um valor.'; $('cart').append(li); }
+  const total = cartTotal();
+  $('cart-total').textContent = brl(total);
+  $('clear-cart').disabled = !cart.length;
+  document.querySelectorAll('[data-method]').forEach(button => { button.disabled = !total; });
+}
+function statRow(label, value) {
+  const p = document.createElement('p'), span = document.createElement('span'), strong = document.createElement('strong');
+  p.className = 'stat'; span.textContent = label; strong.textContent = value; p.append(span, strong);
+  return p;
+}
+function renderDay() {
+  const sales = todaySales(), valid = sales.filter(s => !s.canceled);
+  const sum = list => list.reduce((total, s) => total + s.total, 0);
+  const summary = [statRow('Total do dia', brl(sum(valid))), statRow('Vendas', String(valid.length))];
+  for (const [method, label] of Object.entries(METHODS)) summary.push(statRow(label, brl(sum(valid.filter(s => s.method === method)))));
+  summary.push(statRow('Dinheiro a ter na gaveta (sem fundo de troco)', brl(sum(valid.filter(s => s.method === 'dinheiro')))));
+  const canceled = sales.length - valid.length;
+  if (canceled) summary.push(statRow('Canceladas', String(canceled)));
+  $('day-summary').replaceChildren(...summary);
+  const counts = new Map();
+  valid.forEach(s => s.items.forEach(i => counts.set(i.name, (counts.get(i.name) || 0) + i.qty)));
+  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, qty]) => { const li = document.createElement('li'); li.textContent = `${qty}× ${name}`; return li; });
+  if (!top.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Nenhuma venda hoje.'; top.push(li); }
+  $('day-top').replaceChildren(...top);
+  const list = sales.slice().reverse().map(sale => {
+    const li = document.createElement('li'), info = document.createElement('span');
+    const time = new Date(sale.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    info.textContent = `${time} · ${brl(sale.total)} · ${METHODS[sale.method]}${sale.canceled ? ` · cancelada (${sale.canceled.reason})` : ''}`;
+    if (sale.canceled) info.className = 'canceled';
+    li.append(info);
+    if (!sale.canceled) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'btn mini danger'; button.textContent = 'Cancelar';
+      button.setAttribute('aria-label', `Cancelar venda de ${brl(sale.total)} às ${time}`);
+      button.addEventListener('click', () => cancelSale(sale));
+      li.append(button);
+    }
+    return li;
+  });
+  $('day-sales').replaceChildren(...list);
+}
+function renderSettings() {
+  $('product-list').replaceChildren(...data.products.map(product => {
+    const li = document.createElement('li'), label = document.createElement('span'), remove = document.createElement('button');
+    label.textContent = `${product.name} · ${brl(product.cents)}`;
+    remove.type = 'button'; remove.className = 'btn mini danger'; remove.textContent = 'Remover';
+    remove.setAttribute('aria-label', `Remover ${product.name}`);
+    remove.addEventListener('click', () => { data.products = data.products.filter(p => p.id !== product.id); clearImportUndo(); persist(); renderProducts(); renderSettings(); });
+    li.append(label, remove);
+    return li;
+  }));
+  if (data.pix) { $('pix-type').value = data.pix.type; $('pix-key').value = data.pix.key; $('pix-name').value = data.pix.name; $('pix-city').value = data.pix.city; }
+}
+let toastTimer;
+function showToast(message) {
+  $('toast').textContent = message; $('toast').classList.add('is-visible');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('is-visible'), 2200);
+}
+function openPayment(method) {
+  const total = cartTotal();
+  if (!total) return;
+  if (method === 'cartao') { registerSale('cartao'); return; }
+  if (method === 'dinheiro') {
+    $('cash-total').textContent = brl(total); $('cash-received').value = ''; updateChange();
+    $('cash-dialog').returnValue = ''; $('cash-dialog').showModal(); return;
+  }
+  if (!data.pix) { showToast('Configure a chave Pix em ⚙'); return; }
+  try {
+    const code = pixPayload(data.pix, total);
+    $('pix-amount').textContent = brl(total); $('pix-code').value = code; $('pix-qr').innerHTML = qrSvg(code);
+    $('pix-dialog').returnValue = ''; $('pix-dialog').showModal();
+  } catch (error) { showToast(`Não foi possível gerar o Pix: ${error.message}`); }
+}
+function updateChange() {
+  const received = parseMoney($('cash-received').value), total = cartTotal();
+  const ok = received !== null && received >= total;
+  $('cash-change').textContent = ok ? brl(received - total) : '—';
+  $('cash-confirm').disabled = !ok;
+}
+
+// Dados: exportar e importar
+function setDataMessage(message) { $('data-message').textContent = message; }
+function hasImportUndo() { try { return localStorage.getItem(UNDO_KEY) !== null; } catch { return false; } }
+// Qualquer alteração do usuário invalida o desfazer, para a restauração nunca apagar dado novo.
+function clearImportUndo() {
+  try { localStorage.removeItem(UNDO_KEY); } catch { /* Sem armazenamento não há chave para apagar. */ }
+  $('undo-import').hidden = true;
+}
+async function exportData() {
+  const date = new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `${APP_NAME}-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`;
+  const payload = { app: APP_NAME, format: EXPORT_FORMAT, exportedAt: date.toISOString(), data };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); setDataMessage('Arquivo exportado.'); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob), link = document.createElement('a');
+  link.href = url; link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setDataMessage(`Arquivo ${name} salvo.`);
+}
+async function readImportFile(file) {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('Arquivo grande demais (máximo de 1 MB).');
+  let payload;
+  try { payload = JSON.parse(await file.text()); } catch { throw new Error('O arquivo não é um backup válido (JSON inválido).'); }
+  if (!payload || typeof payload !== 'object') throw new Error('O arquivo não é um backup do nano-pdv.');
+  if (payload.app !== APP_NAME) throw new Error(typeof payload.app === 'string' ? `Este arquivo é do ${payload.app}, não do nano-pdv.` : 'O arquivo não é um backup do nano-pdv.');
+  if (payload.format !== EXPORT_FORMAT || !isSupported(payload.data)) throw new Error('Este backup foi feito por outra versão do app e não pode ser importado aqui.');
+  return payload.data;
+}
+// Calcula a mesclagem sem gravar nada; a prévia mostra o resultado antes da confirmação.
+function planImport(incoming) {
+  const valid = incoming.sales.filter(validSale), seen = new Set(data.sales.map(s => s.id)), fresh = [];
+  let existing = 0;
+  for (const sale of valid) { if (seen.has(sale.id)) { existing++; continue; } seen.add(sale.id); fresh.push(sale); }
+  const merged = [...data.sales, ...fresh].sort((a, b) => a.at - b.at);
+  const products = !data.products.length ? cleanProducts(incoming.products) : [];
+  const pix = !data.pix ? cleanPix(incoming.pix) : null;
+  return {
+    next: { version: VERSION, products: products.length ? products : data.products, pix: pix || data.pix, sales: merged.slice(-MAX_SALES) },
+    total: incoming.sales.length, added: fresh.length, existing, invalid: incoming.sales.length - valid.length,
+    overflow: Math.max(0, merged.length - MAX_SALES), products: products.length, pix: Boolean(pix)
+  };
+}
+function showImportPreview(plan) {
+  const parts = [`Vendas no arquivo: ${plan.total}`, `Novas: ${plan.added}`, `Já existentes: ${plan.existing}`];
+  if (plan.invalid) parts.push(`Inválidas (ignoradas): ${plan.invalid}`);
+  if (plan.overflow) parts.push(`Mais antigas além do limite de ${MAX_SALES} (removidas): ${plan.overflow}`);
+  $('import-summary').textContent = parts.join(' · ');
+  const config = [plan.products ? `${plan.products} produto(s)` : '', plan.pix ? 'chave Pix' : ''].filter(Boolean);
+  $('import-config').textContent = config.length ? `Também serão importados: ${config.join(' e ')}.` : '';
+  $('import-config').hidden = !config.length;
+  const hasChanges = plan.added > 0 || config.length > 0;
+  $('import-empty').hidden = hasChanges;
+  $('import-confirm').hidden = !hasChanges;
+  $('import-dialog').returnValue = '';
+  $('import-dialog').showModal();
+}
+function applyImport(plan) {
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify(data)); }
+  catch { setDataMessage('Não foi possível preparar o desfazer; a importação foi cancelada.'); return; }
+  data = plan.next;
+  persist(); renderProducts(); renderSettings();
+  $('undo-import').hidden = false;
+  setDataMessage(`Importação concluída: ${plan.added} venda(s) nova(s).`);
+}
+function undoImport() {
+  let previous = null;
+  try { previous = JSON.parse(localStorage.getItem(UNDO_KEY)); } catch { previous = null; }
+  if (!isSupported(previous)) { clearImportUndo(); setDataMessage('Não há importação para desfazer.'); return; }
+  data = cleanData(previous);
+  persist(); clearImportUndo(); renderProducts(); renderSettings();
+  if (!data.pix) $('pix-form').reset();
+  setDataMessage('Importação desfeita.');
+}
+
+// Eventos
+function bindEvents() {
+  const keys = ['1','2','3','4','5','6','7','8','9','00','0','⌫'];
+  $('keypad').replaceChildren(...keys.map(key => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'btn'; button.textContent = key;
+    if (key === '⌫') button.setAttribute('aria-label', 'Apagar');
+    button.addEventListener('click', () => {
+      if (key === '⌫') typed = typed.slice(0, -1);
+      else if ((typed + key).replace(/^0+/, '').length <= 7) typed = (typed + key).replace(/^0+/, '');
+      renderAmount();
+    });
+    return button;
+  }));
+  $('add-amount').addEventListener('click', () => { const cents = Number(typed || 0); if (!cents) return; addToCart('Avulso', cents); typed = ''; renderAmount(); });
+  $('clear-cart').addEventListener('click', () => { cart = []; renderCart(); });
+  document.querySelectorAll('[data-method]').forEach(button => button.addEventListener('click', () => openPayment(button.dataset.method)));
+  $('cash-received').addEventListener('input', updateChange);
+  $('cash-exact').addEventListener('click', () => { $('cash-received').value = (cartTotal() / 100).toFixed(2).replace('.', ','); updateChange(); });
+  $('cash-dialog').addEventListener('close', () => {
+    const received = parseMoney($('cash-received').value);
+    if ($('cash-dialog').returnValue === 'confirm' && received !== null && received >= cartTotal()) registerSale('dinheiro', received);
+  });
+  $('pix-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('pix-code').value); showToast('Código Pix copiado'); }
+    catch { $('pix-code').select(); showToast('Selecione e copie o código'); }
+  });
+  $('pix-dialog').addEventListener('close', () => { if ($('pix-dialog').returnValue === 'confirm') registerSale('pix'); });
+  $('open-day').addEventListener('click', () => { renderDay(); $('day-dialog').showModal(); });
+  $('open-settings').addEventListener('click', () => {
+    renderSettings(); setDataMessage(''); $('pix-message').textContent = ''; $('product-message').textContent = '';
+    $('undo-import').hidden = !hasImportUndo(); $('settings-dialog').showModal();
+  });
+  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+  $('product-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = $('product-name').value.trim(), cents = parseMoney($('product-price').value);
+    if (data.products.length >= MAX_PRODUCTS) { $('product-message').textContent = `Limite de ${MAX_PRODUCTS} produtos.`; return; }
+    if (!name) { $('product-message').textContent = 'Informe o nome.'; return; }
+    if (cents === null || !isCents(cents)) { $('product-message').textContent = 'Preço inválido.'; return; }
+    data.products.push({ id: newId(), name, cents });
+    clearImportUndo(); persist(); renderProducts(); renderSettings();
+    $('product-form').reset(); $('product-message').textContent = '';
+  });
+  $('pix-form').addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      data.pix = normalizePix($('pix-type').value, $('pix-key').value, $('pix-name').value, $('pix-city').value);
+      clearImportUndo(); persist(); renderSettings();
+      $('pix-message').className = 'message'; $('pix-message').textContent = `Pix salvo: ${data.pix.key}`;
+    } catch (error) { $('pix-message').className = 'message error'; $('pix-message').textContent = error.message; }
+  });
+  $('export-data').addEventListener('click', () => { exportData().catch(error => setDataMessage(`Falha ao exportar: ${error.message}`)); });
+  $('import-data').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async event => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    try { pendingImport = planImport(await readImportFile(file)); setDataMessage(''); showImportPreview(pendingImport); }
+    catch (error) { setDataMessage(error.message); }
+  });
+  $('import-dialog').addEventListener('close', () => {
+    if ($('import-dialog').returnValue === 'confirm' && pendingImport) applyImport(pendingImport);
+    pendingImport = null;
+  });
+  $('undo-import').addEventListener('click', undoImport);
+}
+
+// Instalação e offline
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Service Worker indisponível:', error));
+}
+function initInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !('popover' in HTMLElement.prototype)) return;
+  const panel = $('install-panel'), now = $('install-now');
+  let deferred = null;
+  $('install-open').hidden = false;
+  window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferred = event; now.hidden = false; });
+  now.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt(); await deferred.userChoice;
+    deferred = null; now.hidden = true; panel.hidePopover();
+  });
+  window.addEventListener('appinstalled', () => { $('install-open').hidden = true; panel.hidePopover(); });
+}
+
+// Init
+bindEvents();
+renderProducts(); renderAmount(); renderCart();
+$('storage-warning').hidden = !storageFailed;
+$('backup-warning').hidden = !backupNotice;
+registerServiceWorker(); initInstall();
+</script>
+</body>
+</html>
