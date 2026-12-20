@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef6f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101b1b" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/weight-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-weight.png">
+<link rel="manifest" href="./manifest-weight.webmanifest">
 <title>nano-weight · Pesagens</title>
 <style>
 /* Tokens */
@@ -44,6 +46,13 @@ small,.muted { color:var(--muted); }
 .mono { font: .8rem/1.45 ui-monospace,SFMono-Regular,monospace; overflow-wrap:anywhere; }
 pre { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow-y:auto; }
 details summary { min-height:44px; cursor:pointer; padding:8px 0; font-weight:650; }
+/* Instalação */
+.install-row { text-align:center; margin:0; }
+.install-open { min-height:48px; padding:0 16px; border:0; background:transparent; color:var(--accent); font-weight:650; text-decoration:underline; }
+#install-panel { inset:auto 0 max(16px,env(safe-area-inset-bottom)) 0; margin:0 auto; width:min(calc(100% - 32px),480px); border:1px solid var(--line); border-radius:18px; background:var(--card); color:var(--ink); padding:18px; }
+#install-panel:popover-open { display:grid; gap:12px; }
+#install-panel h2, #install-panel p, #install-panel ul { margin:0; }
+#install-panel ul { padding-left:20px; display:grid; gap:6px; }
 /* Estados */
 [hidden] { display:none!important; }
 .note { border-left:4px solid var(--accent); padding-left:12px; }
@@ -84,7 +93,18 @@ details summary { min-height:44px; cursor:pointer; padding:8px 0; font-weight:65
 </div></details>
 <p id="storage-warning" class="error" role="status" hidden>Armazenamento indisponível. Os registros desta sessão podem se perder ao recarregar.</p>
 </main>
+<p class="install-row"><button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button></p>
 </div>
+<dialog id="install-panel" popover="manual" aria-labelledby="install-title">
+<h2 id="install-title">Instalar no celular</h2>
+<button class="btn primary" id="install-now" type="button" hidden>Instalar agora</button>
+<ul>
+<li><strong>Android (Chrome):</strong> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.</li>
+<li><strong>iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”. O Safari não oferece Bluetooth; use o registro manual.</li>
+</ul>
+<p>Abre como app e funciona offline. Seus registros ficam só neste aparelho.</p>
+<button class="btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
+</dialog>
 <script>
 'use strict';
 // Constantes e estado
@@ -283,7 +303,26 @@ function bindEvents() {
     catch { setStatus('Selecione e copie o relatório manualmente'); }
   });
 }
-render(); bindEvents();
+// Instalação e offline
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Service Worker indisponível:', error));
+}
+function initInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !('popover' in HTMLElement.prototype)) return;
+  const panel = $('install-panel'), now = $('install-now');
+  let deferred = null;
+  $('install-open').hidden = false;
+  window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferred = event; now.hidden = false; });
+  now.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt(); await deferred.userChoice;
+    deferred = null; now.hidden = true; panel.hidePopover();
+  });
+  window.addEventListener('appinstalled', () => { $('install-open').hidden = true; panel.hidePopover(); });
+}
+render(); bindEvents(); registerServiceWorker(); initInstall();
 </script>
 </body>
 </html>

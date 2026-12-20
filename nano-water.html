@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f8fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1620" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/water-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-water.png">
+<link rel="manifest" href="./manifest-water.webmanifest">
 <meta name="description" content="Registro de hidratação diária com meta configurável. Offline, sem conta.">
 <title>nano-water</title>
 <style>
@@ -136,6 +138,16 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog form { display: flex; flex-direction: column; gap: 12px; }
 dialog label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 
+/* ===== Instalação ===== */
+.install-row { text-align: center; }
+.install-open { min-height: var(--tap); padding: 0 16px; border: 0; background: transparent; color: var(--accent); font-weight: 600; text-decoration: underline; }
+#install-panel { inset: auto 0 max(16px, env(safe-area-inset-bottom)) 0; margin: 0 auto; width: min(calc(100% - 32px), 440px); }
+#install-panel::backdrop { background: transparent; }
+#install-panel:popover-open { display: flex; flex-direction: column; gap: 12px; }
+#install-panel h2, #install-panel p, #install-panel ul { margin: 0; }
+#install-panel h2 { color: var(--text); }
+#install-panel ul { padding-left: 20px; display: grid; gap: 6px; }
+
 /* ===== Estados ===== */
 .toast {
   position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
@@ -190,7 +202,19 @@ dialog label { display: flex; flex-direction: column; gap: 6px; font-weight: 600
     </form>
     <button class="btn btn-ghost" id="undo" type="button">Desfazer último</button>
   </div>
+  <p class="install-row"><button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button></p>
 </div>
+
+<dialog id="install-panel" popover="manual" aria-labelledby="install-title">
+  <h2 id="install-title">Instalar no celular</h2>
+  <button class="btn btn-primary" id="install-now" type="button" hidden>Instalar agora</button>
+  <ul>
+    <li><strong>Android (Chrome):</strong> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.</li>
+    <li><strong>iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”.</li>
+  </ul>
+  <p>Abre como app e funciona offline. Seus registros ficam só neste aparelho.</p>
+  <button class="btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
+</dialog>
 
 <p id="storage-warning" role="status" hidden style="max-width:480px;margin:16px auto;padding:16px">Não foi possível acessar o armazenamento. Os registros desta sessão podem ser perdidos ao fechar ou recarregar.</p>
 
@@ -473,8 +497,42 @@ function scheduleMidnight() {
   }, Math.max(100, midnight - now));
 }
 
+// ===== Instalação e offline =====
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Service Worker indisponível:', error));
+}
+
+function initInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !('popover' in HTMLElement.prototype)) return;
+  const panel = $('install-panel');
+  const now = $('install-now');
+  let deferred = null;
+  $('install-open').hidden = false;
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferred = event;
+    now.hidden = false;
+  });
+  now.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    now.hidden = true;
+    panel.hidePopover();
+  });
+  window.addEventListener('appinstalled', () => {
+    $('install-open').hidden = true;
+    panel.hidePopover();
+  });
+}
+
 // ===== Init =====
 function init() {
+  registerServiceWorker();
+  initInstall();
   pruneHistory();
   if (!storageFailed) saveState();
   $('storage-warning').hidden = !storageFailed;

@@ -6,7 +6,9 @@
 <meta name="description" content="Utilitários simples, sem conta. Acesse os aplicativos do nano-app.">
 <meta name="theme-color" content="#fbfcfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101b21" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/index-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-index.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>nano-app</title>
 <!-- Icons: Tabler Icons (droplet, scale-outline), https://github.com/tabler/tabler-icons.
 MIT License
@@ -103,6 +105,18 @@ footer {
   gap: 0 10px; color: var(--muted); font-size: .875rem; margin: 36px 10px 0; text-align: center;
 }
 footer a { min-height: var(--tap); display: inline-flex; align-items: center; }
+.download { display: flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: -8px; color: var(--accent); font-weight: 650; }
+.install-open { min-height: var(--tap); padding: 0 12px; border: 0; background: transparent; color: var(--link); font: inherit; text-decoration: underline; text-underline-offset: .14em; }
+.install-open:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+/* ===== Instalação ===== */
+#install-panel { inset: auto 0 max(16px, env(safe-area-inset-bottom)) 0; margin: 0 auto; width: min(calc(100% - 32px), 440px); padding: 20px; border: 1px solid var(--muted); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
+#install-panel:popover-open { display: grid; gap: 12px; }
+#install-panel h2, #install-panel p, #install-panel ul { margin: 0; }
+#install-panel h2 { font-size: 1.3rem; }
+#install-panel ul { padding-left: 20px; display: grid; gap: 6px; }
+.panel-btn { min-height: var(--tap); padding: 10px 16px; border: 1px solid var(--ink); border-radius: 11px; background: transparent; color: var(--ink); font: inherit; font-weight: 750; }
+.panel-btn.primary { background: var(--ink); color: var(--bg); }
+.panel-btn:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
 @media (min-width: 560px) {
   .app { padding-inline: 16px; }
 }
@@ -123,6 +137,7 @@ footer a { min-height: var(--tap); display: inline-flex; align-items: center; }
         <p>Registre seu consumo de água.</p>
       </div>
       <a class="open" href="./nano-water.html" aria-label="Abrir Hidratação">Abrir</a>
+      <a class="download" href="./nano-water.html" download="nano-water.html" aria-label="Baixar HTML de Hidratação">Baixar HTML</a>
     </article>
     <article class="card weight" aria-labelledby="weight-title">
       <div class="info">
@@ -131,12 +146,63 @@ footer a { min-height: var(--tap); display: inline-flex; align-items: center; }
         <p>Acompanhe seus registros de peso.</p>
       </div>
       <a class="open" href="./nano-weight.html" aria-label="Abrir Pesagens">Abrir</a>
+      <a class="download" href="./nano-weight.html" download="nano-weight.html" aria-label="Baixar HTML de Pesagens">Baixar HTML</a>
     </article>
   </main>
   <footer>
     <span>Dados salvos localmente.</span>
     <a href="https://github.com/BrunoMNoronha/nano-app">Ver código no GitHub</a>
+    <button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button>
   </footer>
 </div>
+<dialog id="install-panel" popover="manual" aria-labelledby="install-title">
+  <h2 id="install-title">Instalar no celular</h2>
+  <button class="panel-btn primary" id="install-now" type="button" hidden>Instalar agora</button>
+  <ul>
+    <li><strong>Android (Chrome):</strong> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.</li>
+    <li><strong>iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”.</li>
+  </ul>
+  <p>Abre como app e funciona offline. Seus dados ficam só neste aparelho.</p>
+  <button class="panel-btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
+</dialog>
+<script>
+'use strict';
+// ===== Instalação e offline =====
+const $ = (id) => document.getElementById(id);
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Service Worker indisponível:', error));
+}
+
+function initInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !('popover' in HTMLElement.prototype)) return;
+  const panel = $('install-panel');
+  const now = $('install-now');
+  let deferred = null;
+  $('install-open').hidden = false;
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferred = event;
+    now.hidden = false;
+  });
+  now.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    now.hidden = true;
+    panel.hidePopover();
+  });
+  window.addEventListener('appinstalled', () => {
+    $('install-open').hidden = true;
+    panel.hidePopover();
+  });
+}
+
+registerServiceWorker();
+initInstall();
+</script>
 </body>
 </html>
