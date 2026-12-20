@@ -1,6 +1,6 @@
 'use strict';
 // Service Worker do nano-app. Suba CACHE_VERSION a cada release para renovar o pré-cache offline.
-const CACHE_VERSION = 'nano-app-v1';
+const CACHE_VERSION = 'nano-app-v2';
 const PRECACHE = [
   './', './index.html', './nano-water.html', './nano-weight.html',
   './manifest.webmanifest', './manifest-water.webmanifest', './manifest-weight.webmanifest',

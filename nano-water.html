@@ -138,6 +138,11 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog form { display: flex; flex-direction: column; gap: 12px; }
 dialog label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 
+/* ===== Dados (exportar/importar) ===== */
+.data { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.data p { margin: 0; color: var(--muted); font-size: .9rem; }
+.data p:empty { display: none; }
+
 /* ===== Instalação ===== */
 .install-row { text-align: center; }
 .install-open { min-height: var(--tap); padding: 0 16px; border: 0; background: transparent; color: var(--accent); font-weight: 600; text-decoration: underline; }
@@ -217,6 +222,7 @@ dialog label { display: flex; flex-direction: column; gap: 6px; font-weight: 600
 </dialog>
 
 <p id="storage-warning" role="status" hidden style="max-width:480px;margin:16px auto;padding:16px">Não foi possível acessar o armazenamento. Os registros desta sessão podem ser perdidos ao fechar ou recarregar.</p>
+<p id="backup-warning" role="status" hidden style="max-width:480px;margin:16px auto;padding:16px">Os dados salvos anteriormente não puderam ser lidos por esta versão do app. Uma cópia de segurança foi mantida neste aparelho.</p>
 
 <dialog id="settings" aria-labelledby="settings-title">
   <form method="dialog" id="settings-form">
@@ -227,6 +233,28 @@ dialog label { display: flex; flex-direction: column; gap: 6px; font-weight: 600
     <div class="row">
       <button class="btn" value="cancel" formnovalidate style="flex:1">Cancelar</button>
       <button class="btn btn-primary" value="save" style="flex:1">Salvar</button>
+    </div>
+  </form>
+  <section class="data" aria-labelledby="data-title">
+    <h2 id="data-title" style="color:var(--text);margin:0">Dados</h2>
+    <p>Salve uma cópia para trocar de aparelho ou recuperar seus registros. O arquivo não é protegido: guarde-o com cuidado.</p>
+    <button class="btn" id="export-data" type="button">Exportar</button>
+    <button class="btn" id="import-data" type="button">Importar</button>
+    <input id="import-file" type="file" accept="application/json,.json" hidden>
+    <button class="btn btn-ghost" id="undo-import" type="button" hidden>Desfazer última importação</button>
+    <p id="data-message" role="status"></p>
+  </section>
+</dialog>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <form method="dialog">
+    <h2 id="import-title" style="color:var(--text)">Importar dados</h2>
+    <p id="import-summary" style="margin:0"></p>
+    <p id="import-goal" style="margin:0" hidden></p>
+    <p id="import-empty" style="margin:0" hidden>Nada a importar: todos os registros já estão neste aparelho ou estão fora dos últimos 30 dias.</p>
+    <div class="row">
+      <button class="btn" value="cancel" style="flex:1">Cancelar</button>
+      <button class="btn btn-primary" id="import-confirm" value="confirm" style="flex:1">Importar</button>
     </div>
   </form>
 </dialog>
@@ -244,11 +272,18 @@ const QUICK_AMOUNTS = [200, 300, 500];
 const HISTORY_DAYS = 30;
 const RING_LENGTH = 2 * Math.PI * 88;
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const APP_NAME = 'nano-water';
+const EXPORT_FORMAT = 1;
+const MAX_IMPORT_BYTES = 1_000_000;
+const UNDO_KEY = 'nano-water:undo';
+const BACKUP_KEY = `${STORAGE_KEY}:backup`;
 
 const $ = (id) => document.getElementById(id);
 
 // ===== Estado =====
 let storageFailed = false;
+let backupNotice = false;
+let pendingImport = null;
 let state = loadState();
 let currentDay = dayKey(new Date());
 
@@ -257,19 +292,40 @@ function emptyState() {
   return { v: SCHEMA_VERSION, goal: DEFAULT_GOAL, days: {} };
 }
 
+// Dados que esta versão não sabe ler são copiados para BACKUP_KEY antes de qualquer gravação.
 function loadState() {
+  let raw = null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? migrate(JSON.parse(raw)) : emptyState();
+    raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return emptyState();
+    const data = JSON.parse(raw);
+    if (isSupported(data)) return migrate(data);
+  } catch {
+    if (raw === null) {
+      storageFailed = true;
+      return emptyState();
+    }
+  }
+  backupRaw(raw);
+  return emptyState();
+}
+
+function backupRaw(raw) {
+  try {
+    if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw);
+    backupNotice = true;
   } catch {
     storageFailed = true;
-    return emptyState();
   }
 }
 
+function isSupported(data) {
+  return Boolean(data) && data.v === SCHEMA_VERSION && typeof data.days === 'object' &&
+    data.days !== null && !Array.isArray(data.days);
+}
+
 function migrate(data) {
-  if (!data || data.v !== SCHEMA_VERSION || typeof data.days !== 'object' ||
-      data.days === null || Array.isArray(data.days)) return emptyState();
+  if (!isSupported(data)) return emptyState();
   const clean = emptyState();
   if (validGoal(data.goal)) clean.goal = data.goal;
   for (const [key, entries] of Object.entries(data.days)) {
@@ -321,6 +377,7 @@ function addWater(ml) {
   checkDayChange();
   const key = dayKey(new Date());
   state.days[key] = [...entriesFor(key), { t: Date.now(), ml }];
+  clearImportUndo();
   pruneHistory();
   saveState();
   render();
@@ -334,6 +391,7 @@ function undoLast() {
   if (!entries.length) return;
   const removed = entries[entries.length - 1];
   state.days[key] = entries.slice(0, -1);
+  clearImportUndo();
   saveState();
   render();
   showToast(`Removido ${removed.ml} ml`);
@@ -342,15 +400,20 @@ function undoLast() {
 function setGoal(ml) {
   if (!validGoal(ml)) return;
   checkDayChange();
+  if (ml !== state.goal) clearImportUndo();
   state.goal = ml;
   saveState();
   render();
 }
 
-function pruneHistory() {
+function historyCutoffKey() {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - (HISTORY_DAYS - 1));
-  const cutoffKey = dayKey(cutoff);
+  return dayKey(cutoff);
+}
+
+function pruneHistory() {
+  const cutoffKey = historyCutoffKey();
   for (const key of Object.keys(state.days)) {
     if (key < cutoffKey || key > dayKey(new Date())) delete state.days[key];
   }
@@ -464,6 +527,8 @@ function bindEvents() {
   $('open-settings').addEventListener('click', () => {
     $('settings').returnValue = '';
     $('goal-input').value = state.goal;
+    setDataMessage('');
+    $('undo-import').hidden = !hasImportUndo();
     $('settings').showModal();
   });
 
@@ -495,6 +560,197 @@ function scheduleMidnight() {
     checkDayChange();
     scheduleMidnight();
   }, Math.max(100, midnight - now));
+}
+
+// ===== Dados: exportar e importar =====
+function setDataMessage(message) {
+  $('data-message').textContent = message;
+}
+
+function hasImportUndo() {
+  try {
+    return localStorage.getItem(UNDO_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+// Qualquer alteração do usuário invalida o desfazer, para a restauração nunca apagar dado novo.
+function clearImportUndo() {
+  try {
+    localStorage.removeItem(UNDO_KEY);
+  } catch {
+    // Sem acesso ao armazenamento não há chave para apagar; o botão some de qualquer forma.
+  }
+  $('undo-import').hidden = true;
+}
+
+async function exportData() {
+  checkDayChange();
+  const name = `${APP_NAME}-${dayKey(new Date())}.json`;
+  const payload = { app: APP_NAME, format: EXPORT_FORMAT, exportedAt: new Date().toISOString(), data: state };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      setDataMessage('Arquivo exportado.');
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setDataMessage(`Arquivo ${name} salvo.`);
+}
+
+async function readImportFile(file) {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('Arquivo grande demais (máximo de 1 MB).');
+  let payload;
+  try {
+    payload = JSON.parse(await file.text());
+  } catch {
+    throw new Error('O arquivo não é um backup válido (JSON inválido).');
+  }
+  if (!payload || typeof payload !== 'object') throw new Error('O arquivo não é um backup do nano-water.');
+  if (payload.app !== APP_NAME) {
+    throw new Error(typeof payload.app === 'string'
+      ? `Este arquivo é do ${payload.app}, não do nano-water.`
+      : 'O arquivo não é um backup do nano-water.');
+  }
+  if (payload.format !== EXPORT_FORMAT || !isSupported(payload.data)) {
+    throw new Error('Este backup foi feito por outra versão do app e não pode ser importado aqui.');
+  }
+  return migrate(payload.data);
+}
+
+function entryId(entry) {
+  return `${entry.t}:${entry.ml}`;
+}
+
+// Calcula a mesclagem sem gravar nada; a prévia mostra o resultado antes da confirmação.
+function planImport(incoming) {
+  const today = dayKey(new Date());
+  const cutoffKey = historyCutoffKey();
+  const next = { ...state, days: { ...state.days } };
+  let total = 0;
+  let added = 0;
+  let existing = 0;
+  let outside = 0;
+  for (const [key, entries] of Object.entries(incoming.days)) {
+    total += entries.length;
+    if (key < cutoffKey || key > today) {
+      outside += entries.length;
+      continue;
+    }
+    const current = next.days[key] || [];
+    const seen = new Set(current.map(entryId));
+    const fresh = [];
+    for (const entry of entries) {
+      const id = entryId(entry);
+      if (seen.has(id)) {
+        existing++;
+        continue;
+      }
+      seen.add(id);
+      fresh.push({ t: entry.t, ml: entry.ml });
+    }
+    added += fresh.length;
+    if (fresh.length) next.days[key] = [...current, ...fresh].sort((a, b) => a.t - b.t);
+  }
+  const localEmpty = !Object.values(state.days).some((entries) => entries.length);
+  const goalDiffers = incoming.goal !== state.goal;
+  const goalChanged = localEmpty && goalDiffers;
+  if (goalChanged) next.goal = incoming.goal;
+  return { next, total, added, existing, outside, goalChanged, goalKept: !localEmpty && goalDiffers };
+}
+
+function showImportPreview(plan) {
+  const hasChanges = plan.added > 0 || plan.goalChanged;
+  $('import-summary').textContent = [
+    `No arquivo: ${plan.total}`,
+    `Novos: ${plan.added}`,
+    `Já existentes: ${plan.existing}`,
+    `Fora dos últimos ${HISTORY_DAYS} dias: ${plan.outside}`
+  ].join(' · ');
+  $('import-goal').textContent = plan.goalChanged
+    ? `A meta de ${plan.next.goal} ml do arquivo será aplicada.`
+    : `A meta deste aparelho (${state.goal} ml) será mantida.`;
+  $('import-goal').hidden = !plan.goalChanged && !plan.goalKept;
+  $('import-empty').hidden = hasChanges;
+  $('import-confirm').hidden = !hasChanges;
+  $('import-dialog').returnValue = '';
+  $('import-dialog').showModal();
+}
+
+function applyImport(plan) {
+  try {
+    localStorage.setItem(UNDO_KEY, JSON.stringify(state));
+  } catch {
+    setDataMessage('Não foi possível preparar o desfazer; a importação foi cancelada.');
+    return;
+  }
+  state = plan.next;
+  pruneHistory();
+  saveState();
+  render();
+  $('goal-input').value = state.goal;
+  $('undo-import').hidden = false;
+  setDataMessage(`Importação concluída: ${plan.added} registro(s) novo(s).`);
+}
+
+function undoImport() {
+  let previous = null;
+  try {
+    previous = JSON.parse(localStorage.getItem(UNDO_KEY));
+  } catch {
+    previous = null;
+  }
+  if (!isSupported(previous)) {
+    clearImportUndo();
+    setDataMessage('Não há importação para desfazer.');
+    return;
+  }
+  state = migrate(previous);
+  pruneHistory();
+  saveState();
+  clearImportUndo();
+  render();
+  $('goal-input').value = state.goal;
+  setDataMessage('Importação desfeita.');
+}
+
+function bindDataEvents() {
+  $('export-data').addEventListener('click', () => {
+    exportData().catch((error) => setDataMessage(`Falha ao exportar: ${error.message}`));
+  });
+  $('import-data').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const incoming = await readImportFile(file);
+      checkDayChange();
+      pendingImport = planImport(incoming);
+      setDataMessage('');
+      showImportPreview(pendingImport);
+    } catch (error) {
+      setDataMessage(error.message);
+    }
+  });
+  $('import-dialog').addEventListener('close', () => {
+    if ($('import-dialog').returnValue === 'confirm' && pendingImport) applyImport(pendingImport);
+    pendingImport = null;
+  });
+  $('undo-import').addEventListener('click', undoImport);
 }
 
 // ===== Instalação e offline =====
@@ -536,8 +792,10 @@ function init() {
   pruneHistory();
   if (!storageFailed) saveState();
   $('storage-warning').hidden = !storageFailed;
+  $('backup-warning').hidden = !backupNotice;
   renderQuickButtons();
   bindEvents();
+  bindDataEvents();
   render();
 }
 
