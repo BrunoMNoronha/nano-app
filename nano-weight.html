@@ -53,6 +53,10 @@ details summary { min-height:44px; cursor:pointer; padding:8px 0; font-weight:65
 #install-panel:popover-open { display:grid; gap:12px; }
 #install-panel h2, #install-panel p, #install-panel ul { margin:0; }
 #install-panel ul { padding-left:20px; display:grid; gap:6px; }
+/* Dados */
+#import-dialog { border:1px solid var(--line); border-radius:18px; background:var(--card); color:var(--ink); width:min(calc(100% - 32px),420px); padding:18px; }
+#import-dialog::backdrop { background:rgb(0 0 0 / .4); }
+#data-message:empty { display:none; }
 /* Estados */
 [hidden] { display:none!important; }
 .note { border-left:4px solid var(--accent); padding-left:12px; }
@@ -91,7 +95,17 @@ details summary { min-height:44px; cursor:pointer; padding:8px 0; font-weight:65
 <pre class="mono" id="report" aria-live="polite">Nenhuma coleta nesta sessão.</pre>
 <button class="btn" id="copy-report" type="button">Copiar relatório</button>
 </div></details>
+<details class="card" id="data"><summary>Dados</summary>
+<div class="stack">
+<p class="muted">Salve uma cópia para trocar de aparelho ou recuperar suas pesagens. O arquivo não é protegido: guarde-o com cuidado.</p>
+<button class="btn" id="export-data" type="button">Exportar</button>
+<button class="btn" id="import-data" type="button">Importar</button>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<button class="btn" id="undo-import" type="button" hidden>Desfazer última importação</button>
+<p id="data-message" role="status"></p>
+</div></details>
 <p id="storage-warning" class="error" role="status" hidden>Armazenamento indisponível. Os registros desta sessão podem se perder ao recarregar.</p>
+<p id="backup-warning" class="error" role="status" hidden>Os dados salvos anteriormente não puderam ser lidos por esta versão do app. Uma cópia de segurança foi mantida neste aparelho.</p>
 </main>
 <p class="install-row"><button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button></p>
 </div>
@@ -105,6 +119,14 @@ details summary { min-height:44px; cursor:pointer; padding:8px 0; font-weight:65
 <p>Abre como app e funciona offline. Seus registros ficam só neste aparelho.</p>
 <button class="btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
 </dialog>
+<dialog id="import-dialog" aria-labelledby="import-title">
+<form method="dialog" class="stack">
+<h2 id="import-title">Importar dados</h2>
+<p id="import-summary"></p>
+<p id="import-empty" hidden>Nada a importar: as pesagens do arquivo já estão neste aparelho ou são inválidas.</p>
+<div class="row"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" id="import-confirm" value="confirm">Importar</button></div>
+</form>
+</dialog>
 <script>
 'use strict';
 // Constantes e estado
@@ -115,7 +137,15 @@ const BODY_SERVICE = 0x181b;
 const DEVICE_SERVICE = 0x180a;
 const WEIGHT_CHAR = 0x2a9d;
 const BODY_CHAR = 0x2a9c;
+const MAX_RECORDS = 1000;
+const APP_NAME = 'nano-weight';
+const EXPORT_FORMAT = 1;
+const MAX_IMPORT_BYTES = 1_000_000;
+const UNDO_KEY = 'nano-weight:undo';
+const BACKUP_KEY = `${KEY}:backup`;
 const $ = id => document.getElementById(id);
+let backupNotice = false;
+let pendingImport = null;
 let records = loadRecords();
 let device = null;
 let listeners = [];
@@ -124,13 +154,24 @@ let lastPacket = '';
 let report = [];
 let busy = false;
 // Persistência
+// Dados que esta versão não sabe ler são copiados para BACKUP_KEY antes de qualquer gravação.
 function loadRecords() {
+  let raw = null;
   try {
-    const parsed = JSON.parse(localStorage.getItem(KEY));
-    if (parsed?.version !== VERSION || !Array.isArray(parsed.records)) return [];
-    return parsed.records.filter(r => Number.isFinite(r.kg) && r.kg >= 1 && r.kg <= 500 && Number.isFinite(r.at) && r.at > 0).slice(-1000);
-  } catch { return []; }
+    raw = localStorage.getItem(KEY);
+    if (raw === null) return [];
+    const parsed = JSON.parse(raw);
+    if (isSupported(parsed)) return cleanRecords(parsed.records).slice(-MAX_RECORDS);
+  } catch { if (raw === null) return []; }
+  backupRaw(raw);
+  return [];
 }
+function backupRaw(raw) {
+  try { if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw); backupNotice = true; }
+  catch { /* Sem armazenamento não há como preservar; o aviso de armazenamento cobre o caso ao salvar. */ }
+}
+function isSupported(data) { return data?.version === VERSION && Array.isArray(data.records); }
+function cleanRecords(list) { return list.filter(r => r && Number.isFinite(r.kg) && r.kg >= 1 && r.kg <= 500 && Number.isFinite(r.at) && r.at > 0); }
 function persist() {
   try { localStorage.setItem(KEY, JSON.stringify({version:VERSION, records})); $('storage-warning').hidden = true; }
   catch { $('storage-warning').hidden = false; }
@@ -144,7 +185,8 @@ function saveWeight(kg, source, at = Date.now()) {
   if (records.some(r => r.source === source && r.at === at && r.kg === kg)) return;
   records.push({kg:Math.round(kg * 100) / 100, at, source});
   records.sort((a,b) => a.at - b.at);
-  records = records.slice(-1000);
+  records = records.slice(-MAX_RECORDS);
+  clearImportUndo();
   persist(); render();
 }
 // Decodificação do serviço de peso Bluetooth SIG: flag, uint16 LE, resolução SI .005 kg / imperial .01 lb.
@@ -284,7 +326,7 @@ function render() {
     const remove = document.createElement('button');
     remove.className = 'btn mini'; remove.type = 'button'; remove.textContent = 'Excluir';
     remove.setAttribute('aria-label',`Excluir pesagem de ${formatKg(record.kg)} em ${formatDate(record.at)}`);
-    remove.addEventListener('click',() => { if (!confirm('Excluir esta pesagem?')) return; records.splice(records.indexOf(record),1); persist(); render(); });
+    remove.addEventListener('click',() => { if (!confirm('Excluir esta pesagem?')) return; records.splice(records.indexOf(record),1); clearImportUndo(); persist(); render(); });
     li.append(info,remove); return li;
   });
   $('history').replaceChildren(...items);
@@ -302,6 +344,98 @@ function bindEvents() {
     try { await navigator.clipboard.writeText($('report').textContent); setStatus('Relatório copiado'); }
     catch { setStatus('Selecione e copie o relatório manualmente'); }
   });
+}
+// Dados: exportar e importar
+function setDataMessage(message) { $('data-message').textContent = message; }
+function hasImportUndo() { try { return localStorage.getItem(UNDO_KEY) !== null; } catch { return false; } }
+// Qualquer alteração do usuário invalida o desfazer, para a restauração nunca apagar dado novo.
+function clearImportUndo() {
+  try { localStorage.removeItem(UNDO_KEY); } catch { /* Sem armazenamento não há chave para apagar. */ }
+  $('undo-import').hidden = true;
+}
+async function exportData() {
+  const date = new Date(), pad = n => String(n).padStart(2,'0');
+  const name = `${APP_NAME}-${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}.json`;
+  const payload = {app:APP_NAME, format:EXPORT_FORMAT, exportedAt:date.toISOString(), data:{version:VERSION, records}};
+  const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const file = new File([blob],name,{type:'application/json'});
+  if (navigator.canShare?.({files:[file]})) {
+    try { await navigator.share({files:[file], title:name}); setDataMessage('Arquivo exportado.'); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+  setDataMessage(`Arquivo ${name} salvo.`);
+}
+async function readImportFile(file) {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('Arquivo grande demais (máximo de 1 MB).');
+  let payload;
+  try { payload = JSON.parse(await file.text()); } catch { throw new Error('O arquivo não é um backup válido (JSON inválido).'); }
+  if (!payload || typeof payload !== 'object') throw new Error('O arquivo não é um backup do nano-weight.');
+  if (payload.app !== APP_NAME) throw new Error(typeof payload.app === 'string' ? `Este arquivo é do ${payload.app}, não do nano-weight.` : 'O arquivo não é um backup do nano-weight.');
+  if (payload.format !== EXPORT_FORMAT || !isSupported(payload.data)) throw new Error('Este backup foi feito por outra versão do app e não pode ser importado aqui.');
+  return payload.data.records;
+}
+function recordId(record) { return `${record.source}:${record.at}:${record.kg}`; }
+// Calcula a mesclagem sem gravar nada; a prévia mostra o resultado antes da confirmação.
+function planImport(list) {
+  const valid = cleanRecords(list).filter(r => r.source === 'ble' || r.source === 'manual').map(r => ({kg:Math.round(r.kg*100)/100, at:r.at, source:r.source}));
+  const seen = new Set(records.map(recordId)), fresh = [];
+  let existing = 0;
+  for (const record of valid) {
+    const id = recordId(record);
+    if (seen.has(id)) { existing++; continue; }
+    seen.add(id); fresh.push(record);
+  }
+  const merged = [...records,...fresh].sort((a,b) => a.at - b.at);
+  return {next:merged.slice(-MAX_RECORDS), total:list.length, added:fresh.length, existing, invalid:list.length - valid.length, overflow:Math.max(0,merged.length - MAX_RECORDS)};
+}
+function showImportPreview(plan) {
+  const parts = [`No arquivo: ${plan.total}`, `Novas: ${plan.added}`, `Já existentes: ${plan.existing}`];
+  if (plan.invalid) parts.push(`Inválidas (ignoradas): ${plan.invalid}`);
+  if (plan.overflow) parts.push(`Mais antigas além do limite de ${MAX_RECORDS} (removidas): ${plan.overflow}`);
+  $('import-summary').textContent = parts.join(' · ');
+  $('import-empty').hidden = plan.added > 0;
+  $('import-confirm').hidden = plan.added === 0;
+  $('import-dialog').returnValue = '';
+  $('import-dialog').showModal();
+}
+function applyImport(plan) {
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify({version:VERSION, records})); }
+  catch { setDataMessage('Não foi possível preparar o desfazer; a importação foi cancelada.'); return; }
+  records = plan.next;
+  persist(); render();
+  $('undo-import').hidden = false;
+  setDataMessage(`Importação concluída: ${plan.added} pesagem(ns) nova(s).`);
+}
+function undoImport() {
+  let previous = null;
+  try { previous = JSON.parse(localStorage.getItem(UNDO_KEY)); } catch { previous = null; }
+  if (!isSupported(previous)) { clearImportUndo(); setDataMessage('Não há importação para desfazer.'); return; }
+  records = cleanRecords(previous.records).slice(-MAX_RECORDS);
+  persist(); clearImportUndo(); render();
+  setDataMessage('Importação desfeita.');
+}
+function bindDataEvents() {
+  $('export-data').addEventListener('click',() => { exportData().catch(error => setDataMessage(`Falha ao exportar: ${error.message}`)); });
+  $('import-data').addEventListener('click',() => $('import-file').click());
+  $('import-file').addEventListener('change',async event => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    try { pendingImport = planImport(await readImportFile(file)); setDataMessage(''); showImportPreview(pendingImport); }
+    catch (error) { setDataMessage(error.message); }
+  });
+  $('import-dialog').addEventListener('close',() => {
+    if ($('import-dialog').returnValue === 'confirm' && pendingImport) applyImport(pendingImport);
+    pendingImport = null;
+  });
+  $('undo-import').addEventListener('click',undoImport);
+  $('undo-import').hidden = !hasImportUndo();
+  $('backup-warning').hidden = !backupNotice;
 }
 // Instalação e offline
 function registerServiceWorker() {
@@ -322,7 +456,7 @@ function initInstall() {
   });
   window.addEventListener('appinstalled', () => { $('install-open').hidden = true; panel.hidePopover(); });
 }
-render(); bindEvents(); registerServiceWorker(); initInstall();
+render(); bindEvents(); bindDataEvents(); registerServiceWorker(); initInstall();
 </script>
 </body>
 </html>
