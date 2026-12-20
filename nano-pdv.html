@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ECEEE9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F201E" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Caixa simples para vendedor informal: vendas rápidas, troco, Pix com valor e fechamento do dia. Offline, sem conta.">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/pdv-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-pdv.png">
+<link rel="manifest" href="./manifest-pdv.webmanifest">
+<title>nano-pdv · Caixa</title>
+<!-- Algarismos: Barlow Condensed ExtraBold, recorte só com os caracteres de preço, https://github.com/jpt/barlow.
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+PREAMBLE The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.
+The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
+DEFINITIONS "Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
+"Reserved Font Name" refers to any names specified as such after the copyright statement(s).
+"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
+"Modified Version" refers to any derivative made by adding to, deleting, or substituting  in part or in whole  any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
+"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
+PERMISSION & CONDITIONS Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
+1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
+2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
+3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.
+5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
+TERMINATION This license becomes null and void if any of the above conditions are not met.
+DISCLAIMER THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
+<style>
+/* ===== Tokens ===== */
+@font-face { font-family:"Cartaz"; src:url(data:font/woff2;base64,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) format("woff2"); font-display:block; }
+:root {
+  color-scheme:light dark;
+  --counter:#ECEEE9; --paper:#FFFFFF; --ink:#000000; --graphite:#4A4D48; --rule:#C9CCC4;
+  --tag:#FFE14D; --on-tag:#000000; --refund:#B3261E; --slab:#000000; --on-slab:#FFFFFF;
+  --num:"Cartaz","Arial Narrow",system-ui,sans-serif; --tap:48px;
+}
+@media (prefers-color-scheme:dark) {
+  :root { --counter:#1F201E; --paper:#2A2B28; --ink:#F2F3EF; --graphite:#B9BCB3; --rule:#45473F; --refund:#FF8A80; --slab:#F2F3EF; --on-slab:#000000; }
+}
+/* ===== Base ===== */
+* { box-sizing:border-box; }
+html,body { margin:0; }
+body { background:var(--counter); color:var(--ink); font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+button,input,select,textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+button:disabled { opacity:.35; cursor:not-allowed; }
+:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+[hidden] { display:none!important; }
+h1,h2,h3,p { margin:0; }
+.num { font-family:var(--num); font-variant-numeric:tabular-nums; font-weight:800; line-height:1; }
+.muted { color:var(--graphite); }
+.stack { display:grid; gap:12px; }
+.error { color:var(--refund); font-weight:600; }
+.message:empty { display:none; }
+/* ===== Layout ===== */
+.app { max-width:480px; min-height:100dvh; margin:auto; padding:12px 14px calc(12px + env(safe-area-inset-bottom)); display:grid; align-content:start; gap:12px; }
+.top { display:flex; align-items:center; gap:8px; }
+.top h1 { font-size:1.1rem; font-weight:800; margin-right:auto; }
+.tool { min-height:44px; min-width:44px; padding:0 12px; border:1.5px solid var(--ink); border-radius:999px; background:transparent; font-weight:650; display:inline-grid; place-items:center; }
+.tool svg { width:20px; height:20px; }
+/* ===== Etiquetas de produto ===== */
+.tags { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; }
+.tag { min-height:76px; padding:8px 10px; border:2px solid var(--ink); border-radius:6px; background:var(--paper); display:grid; align-content:space-between; text-align:left; gap:4px; }
+.tag-name { font-size:.9rem; font-weight:600; overflow-wrap:anywhere; }
+.tag-price { font-size:1.9rem; }
+/* ===== Recibo (venda atual) ===== */
+.receipt { background:var(--paper); border-radius:6px; padding:4px 12px; }
+.line { display:grid; grid-template-columns:1fr auto 4.8rem; align-items:center; gap:8px; min-height:52px; border-top:1px solid var(--rule); }
+.line:first-child { border-top:0; }
+.line-name { overflow-wrap:anywhere; }
+.line-value { font-size:1.45rem; text-align:right; }
+.empty { padding:14px 0; color:var(--graphite); }
+.stepper { display:flex; gap:4px; }
+.stepper button { width:44px; height:44px; border:1.5px solid var(--rule); border-radius:8px; background:transparent; font-size:1.3rem; font-weight:700; line-height:1; }
+/* ===== Cartaz do total ===== */
+.cartaz { background:var(--tag); color:var(--on-tag); border-radius:4px; padding:10px 14px 8px; display:grid; gap:2px; }
+.cartaz-typed { display:flex; justify-content:space-between; align-items:baseline; font-size:.95rem; font-weight:600; }
+.cartaz-typed .num { font-size:1.6rem; white-space:nowrap; }
+.cartaz-total { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:0 12px; }
+.cartaz-total span:first-child { font-weight:700; padding-bottom:8px; white-space:nowrap; }
+.cartaz-total .num { margin-left:auto; }
+.cartaz-total .num { font-size:clamp(3.4rem,21vw,5.4rem); white-space:nowrap; }
+.cartaz { min-width:0; }
+dialog .cartaz-total .num { font-size:clamp(2.6rem,13vw,3.6rem); }
+.cartaz.is-bumped { animation:bump .22s ease-out; }
+@keyframes bump { from { background:#FFF3A3; } }
+/* ===== Teclado e pagamento ===== */
+.keypad { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.key { min-height:54px; border:1px solid var(--rule); border-radius:8px; background:var(--paper); font-family:var(--num); font-weight:800; font-size:1.8rem; }
+.key-erase { font-family:system-ui,sans-serif; font-size:1.3rem; font-weight:600; }
+.key-zero { grid-column:span 2; }
+.key-add { grid-row:span 3; border:1.5px solid var(--ink); background:transparent; font-family:system-ui,sans-serif; font-size:.95rem; font-weight:750; line-height:1.2; }
+.key-add span { display:block; font-family:var(--num); font-size:2rem; }
+.pay { position:sticky; bottom:calc(8px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding-top:4px; background:var(--counter); }
+.slab { min-height:64px; border:0; border-radius:10px; background:var(--slab); color:var(--on-slab); font-size:1.05rem; font-weight:750; }
+/* ===== Diálogos ===== */
+dialog { width:min(calc(100% - 20px),440px); max-height:calc(100dvh - 24px); border:2px solid var(--ink); border-radius:10px; background:var(--paper); color:var(--ink); padding:16px; }
+dialog::backdrop { background:rgb(0 0 0 / .5); }
+.sheet { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.sheet h2 { font-size:1.15rem; }
+.sheet h3 { font-size:.95rem; color:var(--graphite); margin-top:6px; }
+.actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.btn { min-height:var(--tap); padding:8px 14px; border:1.5px solid var(--ink); border-radius:8px; background:transparent; font-weight:700; }
+.btn-main { background:var(--slab); border-color:var(--slab); color:var(--on-slab); }
+.btn-refund { color:var(--refund); border-color:var(--refund); }
+.field { width:100%; min-width:0; min-height:var(--tap); border:1.5px solid var(--rule); border-radius:8px; background:var(--counter); padding:8px 12px; }
+label { display:grid; gap:4px; font-weight:600; }
+.pair { display:grid; grid-template-columns:1fr 7rem; gap:8px; }
+.stat { display:flex; justify-content:space-between; align-items:baseline; gap:12px; min-height:36px; border-top:1px solid var(--rule); }
+.stat:first-child { border-top:0; }
+.stat .num { font-size:1.45rem; }
+.rows { list-style:none; margin:0; padding:0; }
+.rows li { display:grid; grid-template-columns:3.2rem 1fr auto auto; align-items:center; gap:8px; min-height:52px; border-top:1px solid var(--rule); }
+.rows li:first-child { border-top:0; }
+.rows .num { font-size:1.35rem; text-align:right; }
+.rows .is-canceled { color:var(--graphite); text-decoration:line-through; }
+.mini { min-height:44px; padding:4px 10px; border:1.5px solid var(--rule); border-radius:8px; background:transparent; font-weight:650; }
+.config li { grid-template-columns:1fr auto auto; }
+.choices { display:grid; gap:6px; border:0; margin:0; padding:0; }
+.choice { display:flex; align-items:center; gap:10px; min-height:var(--tap); padding:0 12px; border:1.5px solid var(--rule); border-radius:8px; font-weight:600; }
+.choice:has(input:checked) { border-color:var(--ink); }
+.choice input { width:20px; height:20px; accent-color:var(--ink); }
+.qr { display:grid; place-items:center; background:#FFFFFF; border-radius:6px; padding:8px; }
+.qr svg { width:min(64vw,232px); height:auto; }
+.code { width:100%; min-height:72px; font-size:.75rem; line-height:1.35; resize:none; border:1.5px solid var(--rule); border-radius:8px; background:var(--counter); padding:8px; overflow-wrap:anywhere; }
+.warn { border-left:4px solid var(--tag); padding-left:10px; }
+/* ===== Aviso com desfazer ===== */
+.toast { position:fixed; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:max-content; max-width:calc(100% - 28px); display:flex; align-items:center; gap:14px; padding:6px 8px 6px 16px; border-radius:10px; background:var(--slab); color:var(--on-slab); opacity:0; pointer-events:none; transition:opacity .15s; }
+.toast.is-visible { opacity:1; pointer-events:auto; }
+.toast button { min-height:44px; padding:0 12px; border:0; border-radius:8px; background:var(--tag); color:var(--on-tag); font-weight:800; }
+/* ===== Instalação ===== */
+.install-row { text-align:center; }
+.install-open { min-height:var(--tap); padding:0 16px; border:0; background:transparent; font-weight:650; text-decoration:underline; }
+#install-panel { inset:auto 0 max(16px,env(safe-area-inset-bottom)) 0; margin:0 auto; }
+#install-panel::backdrop { background:transparent; }
+#install-panel:popover-open { display:grid; gap:12px; }
+#install-panel ul { margin:0; padding-left:20px; display:grid; gap:6px; }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+<h1>nano-pdv</h1>
+<button class="tool" id="open-day" type="button">Fechamento</button>
+<button class="tool" id="open-settings" type="button" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+</header>
+<main class="stack">
+<section class="tags" id="products" aria-label="Produtos"></section>
+<section class="receipt" aria-label="Venda atual"><div id="cart"></div></section>
+<section class="cartaz" id="cartaz" aria-label="Total da venda">
+<p class="cartaz-typed" id="typed-row" hidden><span>Digitado, entra ao cobrar</span><span class="num" id="typed">+ 0,00</span></p>
+<p class="cartaz-total"><span>Total</span><span class="num" id="total" aria-live="polite">R$ 0,00</span></p>
+</section>
+<div class="keypad" id="keypad" aria-label="Teclado de valor"></div>
+<p id="storage-warning" class="error" role="status" hidden>Armazenamento indisponível. As vendas desta sessão podem se perder ao recarregar.</p>
+<p id="backup-warning" class="error" role="status" hidden>Os dados salvos anteriormente não puderam ser lidos por esta versão do app. Uma cópia de segurança foi mantida neste aparelho.</p>
+<div class="pay" aria-label="Cobrar">
+<button class="slab" type="button" data-method="dinheiro">Dinheiro</button>
+<button class="slab" type="button" data-method="pix">Pix</button>
+<button class="slab" type="button" data-method="cartao">Cartão</button>
+</div>
+</main>
+<p class="install-row"><button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button></p>
+</div>
+
+<dialog id="cash-dialog" aria-labelledby="cash-title">
+<form method="dialog" class="sheet">
+<h2 id="cash-title">Dinheiro</h2>
+<div class="cartaz"><p class="cartaz-total"><span>Total</span><span class="num" id="cash-total"></span></p></div>
+<label for="cash-received">Recebido<input class="field" id="cash-received" inputmode="decimal" autocomplete="off" placeholder="Ex.: 50 ou 50,00"></label>
+<button class="btn" id="cash-exact" type="button">Recebi o valor exato</button>
+<p class="stat"><span>Troco</span><span class="num" id="cash-change">—</span></p>
+<div class="actions"><button class="btn" value="cancel">Voltar</button><button class="btn btn-main" id="cash-confirm" value="confirm" disabled>Registrar venda</button></div>
+</form>
+</dialog>
+
+<dialog id="pix-dialog" aria-labelledby="pix-title">
+<form method="dialog" class="sheet">
+<h2 id="pix-title">Pix</h2>
+<div class="cartaz"><p class="cartaz-total"><span>Valor</span><span class="num" id="pix-amount"></span></p></div>
+<div class="qr" id="pix-qr" role="img" aria-label="QR code Pix com o valor da venda"></div>
+<button class="btn" id="pix-copy" type="button" autofocus>Copiar código Pix</button>
+<label for="pix-code" class="muted">Pix copia e cola<textarea class="code" id="pix-code" readonly></textarea></label>
+<p class="warn">Confira no app do banco se o Pix chegou. Este app não confirma recebimentos.</p>
+<div class="actions"><button class="btn" value="cancel">Voltar</button><button class="btn btn-main" value="confirm">Pix recebido</button></div>
+</form>
+</dialog>
+
+<dialog id="day-dialog" aria-labelledby="day-title">
+<div class="sheet">
+<h2 id="day-title">Fechamento de hoje</h2>
+<div class="cartaz"><p class="cartaz-total"><span>Total do dia</span><span class="num" id="day-total"></span></p></div>
+<div id="day-summary"></div>
+<h3>Mais vendidos</h3>
+<div id="day-top"></div>
+<h3>Vendas</h3>
+<ul class="rows" id="day-sales"></ul>
+<button class="btn" type="button" data-close>Fechar</button>
+</div>
+</dialog>
+
+<dialog id="cancel-dialog" aria-labelledby="cancel-title">
+<form method="dialog" class="sheet">
+<h2 id="cancel-title">Cancelar venda</h2>
+<p id="cancel-sale"></p>
+<fieldset class="choices"><legend class="muted">Motivo</legend>
+<label class="choice"><input type="radio" name="reason" value="Cliente desistiu" checked>Cliente desistiu</label>
+<label class="choice"><input type="radio" name="reason" value="Erro de digitação">Erro de digitação</label>
+<label class="choice"><input type="radio" name="reason" value="Troca ou devolução">Troca ou devolução</label>
+<label class="choice"><input type="radio" name="reason" value="outro">Outro motivo</label>
+</fieldset>
+<input class="field" id="cancel-other" maxlength="80" autocomplete="off" placeholder="Descreva o motivo" hidden>
+<p class="muted">A venda continua no histórico, marcada como cancelada, e sai do total.</p>
+<div class="actions"><button class="btn" value="back">Voltar</button><button class="btn btn-refund" value="confirm">Cancelar venda</button></div>
+</form>
+</dialog>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+<div class="sheet">
+<h2 id="settings-title">Configurações</h2>
+<h3>Produtos, até 12</h3>
+<ul class="rows config" id="product-list"></ul>
+<form id="product-form" class="sheet">
+<div class="pair"><label for="product-name">Nome<input class="field" id="product-name" maxlength="30" autocomplete="off" required placeholder="Ex.: 🍫 Brigadeiro"></label><label for="product-price">Preço<input class="field" id="product-price" inputmode="decimal" autocomplete="off" required placeholder="3,50"></label></div>
+<button class="btn" type="submit">Adicionar produto</button>
+</form>
+<p class="message error" id="product-message" role="status"></p>
+<h3>Pix</h3>
+<form id="pix-form" class="sheet">
+<label for="pix-type">Tipo de chave<select class="field" id="pix-type"><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="phone">Celular</option><option value="email">E-mail</option><option value="evp">Chave aleatória</option></select></label>
+<label for="pix-key">Chave<input class="field" id="pix-key" autocomplete="off" required></label>
+<label for="pix-name">Nome de quem recebe<input class="field" id="pix-name" maxlength="25" autocomplete="off" required></label>
+<label for="pix-city">Cidade<input class="field" id="pix-city" maxlength="15" autocomplete="off" required></label>
+<button class="btn" type="submit">Salvar Pix</button>
+</form>
+<p class="message" id="pix-message" role="status"></p>
+<h3>Dados</h3>
+<p class="muted">Salve uma cópia para trocar de aparelho ou recuperar suas vendas. O arquivo não é protegido: guarde-o com cuidado.</p>
+<button class="btn" id="export-data" type="button">Exportar</button>
+<button class="btn" id="import-data" type="button">Importar</button>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<button class="btn" id="undo-import" type="button" hidden>Desfazer última importação</button>
+<p class="message" id="data-message" role="status"></p>
+<button class="btn" type="button" data-close>Fechar</button>
+</div>
+</dialog>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+<form method="dialog" class="sheet">
+<h2 id="import-title">Importar dados</h2>
+<div id="import-summary"></div>
+<p id="import-config" hidden></p>
+<p id="import-empty" hidden>Nada a importar: as vendas do arquivo já estão neste aparelho ou são inválidas.</p>
+<div class="actions"><button class="btn" value="cancel">Voltar</button><button class="btn btn-main" id="import-confirm" value="confirm">Importar</button></div>
+</form>
+</dialog>
+
+<dialog id="install-panel" popover="manual" aria-labelledby="install-title">
+<h2 id="install-title">Instalar no celular</h2>
+<button class="btn btn-main" id="install-now" type="button" hidden>Instalar agora</button>
+<ul>
+<li><strong>Android (Chrome):</strong> menu ⋮, depois “Instalar app” ou “Adicionar à tela inicial”.</li>
+<li><strong>iPhone (Safari):</strong> Compartilhar, depois “Adicionar à Tela de Início”.</li>
+</ul>
+<p>Abre como app e funciona offline. Suas vendas ficam só neste aparelho.</p>
+<button class="btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toast-text"></span><button id="toast-action" type="button" hidden>Desfazer</button></div>
+
+<script>
+'use strict';
+// Constantes e estado
+const KEY = 'nano-pdv:data';
+const VERSION = 1;
+const APP_NAME = 'nano-pdv';
+const EXPORT_FORMAT = 1;
+const MAX_IMPORT_BYTES = 1_000_000;
+const UNDO_KEY = 'nano-pdv:undo';
+const BACKUP_KEY = `${KEY}:backup`;
+const MAX_PRODUCTS = 12;
+const MAX_SALES = 5000;
+const MAX_CENTS = 9_999_999;
+const UNDO_SALE_MS = 6000;
+const METHODS = { dinheiro: 'Dinheiro', pix: 'Pix', cartao: 'Cartão' };
+const $ = id => document.getElementById(id);
+const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const plain = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const brl = cents => money.format(cents / 100);
+const amount = cents => plain.format(cents / 100);
+let backupNotice = false;
+let storageFailed = false;
+let pendingImport = null;
+let data = loadData();
+let cart = [];
+let typed = '';
+let cancelTarget = null;
+
+// Persistência (dinheiro sempre em centavos inteiros)
+function emptyData() { return { version: VERSION, products: [], pix: null, sales: [] }; }
+function isCents(n, min = 1) { return Number.isInteger(n) && n >= min && n <= MAX_CENTS; }
+function isSupported(raw) { return raw?.version === VERSION && Array.isArray(raw.products) && Array.isArray(raw.sales); }
+function cleanProducts(list) {
+  return list.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.trim() && p.name.length <= 30 && isCents(p.cents))
+    .slice(0, MAX_PRODUCTS).map(p => ({ id: p.id, name: p.name.trim(), cents: p.cents }));
+}
+function cleanPix(pix) {
+  if (!pix || typeof pix !== 'object') return null;
+  try { return normalizePix(pix.type, pix.key, pix.name, pix.city); } catch { return null; }
+}
+function validSale(s) {
+  if (!s || typeof s.id !== 'string' || !Number.isFinite(s.at) || s.at <= 0 || !METHODS[s.method] || !Array.isArray(s.items) || !s.items.length) return false;
+  if (!s.items.every(i => i && typeof i.name === 'string' && isCents(i.cents) && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 999)) return false;
+  if (!isCents(s.total) || s.total !== s.items.reduce((sum, i) => sum + i.cents * i.qty, 0)) return false;
+  if (s.received !== undefined && !(Number.isInteger(s.received) && s.received >= s.total && s.received <= MAX_CENTS * 10)) return false;
+  return s.canceled === undefined || (Number.isFinite(s.canceled?.at) && typeof s.canceled.reason === 'string');
+}
+function cleanSales(list) { return list.filter(validSale).sort((a, b) => a.at - b.at).slice(-MAX_SALES); }
+function cleanData(raw) { return { version: VERSION, products: cleanProducts(raw.products), pix: cleanPix(raw.pix), sales: cleanSales(raw.sales) }; }
+// Dados que esta versão não sabe ler são copiados para BACKUP_KEY antes de qualquer gravação.
+function loadData() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw === null) return emptyData();
+    const parsed = JSON.parse(raw);
+    if (isSupported(parsed)) return cleanData(parsed);
+  } catch { if (raw === null) { storageFailed = true; return emptyData(); } }
+  try { if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw); backupNotice = true; }
+  catch { storageFailed = true; }
+  return emptyData();
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); storageFailed = false; } catch { storageFailed = true; }
+  $('storage-warning').hidden = !storageFailed;
+}
+function newId() { return crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`; }
+function dayKey(at) { const d = new Date(at); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+// Aceita "50", "50,5", "1.234,56" ou "12.50"; devolve centavos ou null.
+function parseMoney(text) {
+  let value = String(text).trim().replace(/\s|R\$/g, '');
+  if (!value) return null;
+  if (value.includes(',')) value = value.replace(/\./g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) return null;
+  const cents = Math.round(Number(value) * 100);
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
+// Pix: BR Code estático (EMV QRCPS-MPM) com CRC16-CCITT-FALSE
+function ascii(text, max) { return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 .\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, max); }
+function digitsOf(text) { return String(text).replace(/\D/g, ''); }
+function validCpf(d) {
+  if (!/^\d{11}$/.test(d) || /^(\d)\1+$/.test(d)) return false;
+  const check = n => { let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return check(9) === Number(d[9]) && check(10) === Number(d[10]);
+}
+function validCnpj(d) {
+  if (!/^\d{14}$/.test(d) || /^(\d)\1+$/.test(d)) return false;
+  const check = n => { const w = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2]; const s = w.reduce((sum, x, i) => sum + x * Number(d[i]), 0) % 11; return s < 2 ? 0 : 11 - s; };
+  return check(12) === Number(d[12]) && check(13) === Number(d[13]);
+}
+function normalizePix(type, key, name, city) {
+  let value = String(key ?? '').trim();
+  if (type === 'cpf') { value = digitsOf(value); if (!validCpf(value)) throw new Error('CPF inválido.'); }
+  else if (type === 'cnpj') { value = digitsOf(value); if (!validCnpj(value)) throw new Error('CNPJ inválido.'); }
+  else if (type === 'phone') {
+    let d = digitsOf(value);
+    if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+    if (!/^[1-9]{2}9?\d{8}$/.test(d)) throw new Error('Celular inválido: use DDD + número.');
+    value = `+55${d}`;
+  } else if (type === 'email') { value = value.toLowerCase(); if (value.length > 77 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error('E-mail inválido.'); }
+  else if (type === 'evp') { value = value.toLowerCase(); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) throw new Error('Chave aleatória inválida.'); }
+  else throw new Error('Tipo de chave inválido.');
+  const cleanName = ascii(name, 25), cleanCity = ascii(city, 15);
+  if (!cleanName) throw new Error('Informe o nome do recebedor.');
+  if (!cleanCity) throw new Error('Informe a cidade.');
+  return { type, key: value, name: cleanName, city: cleanCity };
+}
+function crc16(text) {
+  let crc = 0xffff;
+  for (const byte of new TextEncoder().encode(text)) {
+    crc ^= byte << 8;
+    for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+function tlv(id, value) {
+  if (value.length > 99) throw new Error('Campo Pix longo demais.');
+  return id + String(value.length).padStart(2, '0') + value;
+}
+function pixPayload(pix, cents) {
+  const body = tlv('00', '01') + tlv('26', tlv('00', 'br.gov.bcb.pix') + tlv('01', pix.key)) + tlv('52', '0000') + tlv('53', '986') +
+    (cents ? tlv('54', (cents / 100).toFixed(2)) : '') + tlv('58', 'BR') + tlv('59', pix.name) + tlv('60', pix.city) + tlv('62', tlv('05', '***')) + '6304';
+  return body + crc16(body);
+}
+
+// QR Code (modo byte, correção M, versões 1–10), sem dependências
+const QR_M = [null, [10,1,16,0,0], [16,1,28,0,0], [26,1,44,0,0], [18,2,32,0,0], [24,2,43,0,0], [16,4,27,0,0], [18,4,31,0,0], [22,2,38,2,39], [22,3,36,2,37], [26,4,43,1,44]];
+const QR_ALIGN = [null, [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50]];
+function gfMul(x, y) { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z; }
+function rsDivisor(degree) {
+  const result = new Array(degree).fill(0); result[degree - 1] = 1;
+  let root = 1;
+  for (let i = 0; i < degree; i++) {
+    for (let j = 0; j < degree; j++) { result[j] = gfMul(result[j], root); if (j + 1 < degree) result[j] ^= result[j + 1]; }
+    root = gfMul(root, 2);
+  }
+  return result;
+}
+function rsRemainder(bytes, divisor) {
+  const result = divisor.map(() => 0);
+  for (const b of bytes) { const factor = b ^ result.shift(); result.push(0); divisor.forEach((coef, i) => { result[i] ^= gfMul(coef, factor); }); }
+  return result;
+}
+function qrCodewords(bytes) {
+  let version = 1;
+  for (; version <= 10; version++) {
+    const [, b1, d1, b2, d2] = QR_M[version];
+    if (4 + (version < 10 ? 8 : 16) + bytes.length * 8 <= (b1 * d1 + b2 * d2) * 8) break;
+  }
+  if (version > 10) throw new Error('Dados longos demais para o QR code.');
+  const [ec, b1, d1, b2, d2] = QR_M[version], capacity = b1 * d1 + b2 * d2;
+  const bits = [];
+  const push = (value, len) => { for (let i = len - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
+  push(4, 4); push(bytes.length, version < 10 ? 8 : 16); bytes.forEach(b => push(b, 8));
+  push(0, Math.min(4, capacity * 8 - bits.length));
+  push(0, (8 - bits.length % 8) % 8);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((v, bit) => (v << 1) | bit, 0));
+  for (let pad = 0xec; data.length < capacity; pad ^= 0xec ^ 0x11) data.push(pad);
+  const divisor = rsDivisor(ec), blocks = [];
+  let offset = 0;
+  for (const [count, size] of [[b1, d1], [b2, d2]]) for (let i = 0; i < count; i++) { const chunk = data.slice(offset, offset += size); blocks.push([chunk, rsRemainder(chunk, divisor)]); }
+  const out = [];
+  for (let i = 0; i < Math.max(d1, d2); i++) for (const [chunk] of blocks) if (i < chunk.length) out.push(chunk[i]);
+  for (let i = 0; i < ec; i++) for (const [, ecc] of blocks) out.push(ecc[i]);
+  return { version, codewords: out };
+}
+function qrMatrix(text) {
+  const { version, codewords } = qrCodewords([...new TextEncoder().encode(text)]);
+  const size = version * 4 + 17;
+  const grid = Array.from({ length: size }, () => new Array(size).fill(false));
+  const fixed = Array.from({ length: size }, () => new Array(size).fill(false));
+  const setF = (x, y, dark) => { grid[y][x] = dark; fixed[y][x] = true; };
+  for (let i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = cx + dx, y = cy + dy, dist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (x >= 0 && x < size && y >= 0 && y < size) setF(x, y, dist !== 2 && dist !== 4);
+    }
+  }
+  const align = QR_ALIGN[version], last = align.length - 1;
+  align.forEach((ax, i) => align.forEach((ay, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setF(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  const drawFormat = mask => {
+    const value = mask; // nível M = 00
+    let rem = value;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    const bits = ((value << 10) | rem) ^ 0x5412, bit = i => ((bits >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) setF(8, i, bit(i));
+    setF(8, 7, bit(6)); setF(8, 8, bit(7)); setF(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) setF(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) setF(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) setF(8, size - 15 + i, bit(i));
+    setF(8, size - 8, true);
+  };
+  drawFormat(0);
+  if (version >= 7) {
+    let rem = version;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+    const bits = (version << 12) | rem;
+    for (let i = 0; i < 18; i++) { const dark = ((bits >>> i) & 1) === 1, a = size - 11 + i % 3, b = Math.floor(i / 3); setF(a, b, dark); setF(b, a, dark); }
+  }
+  let index = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+      const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - vert : vert;
+      if (!fixed[y][x] && index < codewords.length * 8) { grid[y][x] = ((codewords[index >>> 3] >>> (7 - (index & 7))) & 1) === 1; index++; }
+    }
+  }
+  const masks = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => (x * y) % 2 + (x * y) % 3 === 0,
+    (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0];
+  const applyMask = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fixed[y][x] && masks[m](x, y)) grid[y][x] = !grid[y][x]; };
+  let best = 0, bestScore = Infinity;
+  for (let m = 0; m < 8; m++) {
+    applyMask(m); drawFormat(m);
+    const score = qrPenalty(grid);
+    if (score < bestScore) { bestScore = score; best = m; }
+    applyMask(m);
+  }
+  applyMask(best); drawFormat(best);
+  return grid;
+}
+function qrPenalty(grid) {
+  const size = grid.length, lines = [];
+  for (let i = 0; i < size; i++) { lines.push(grid[i]); lines.push(grid.map(row => row[i])); }
+  let score = 0, dark = 0;
+  const finder = [1,0,1,1,1,0,1,0,0,0,0], finderRev = [...finder].reverse();
+  for (const line of lines) {
+    let run = 1;
+    for (let i = 1; i <= size; i++) {
+      if (i < size && line[i] === line[i - 1]) run++;
+      else { if (run >= 5) score += run - 2; run = 1; }
+    }
+    for (let i = 0; i + 11 <= size; i++) for (const pattern of [finder, finderRev]) if (pattern.every((v, k) => line[i + k] === (v === 1))) score += 40;
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (grid[y][x]) dark++;
+    if (x < size - 1 && y < size - 1 && grid[y][x] === grid[y][x + 1] && grid[y][x] === grid[y + 1][x] && grid[y][x] === grid[y + 1][x + 1]) score += 3;
+  }
+  return score + Math.floor(Math.abs(dark * 100 / (size * size) - 50) / 5) * 10;
+}
+function qrSvg(text) {
+  const grid = qrMatrix(text), size = grid.length + 8;
+  let path = '';
+  grid.forEach((row, y) => row.forEach((dark, x) => { if (dark) path += `M${x + 4},${y + 4}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+}
+
+// Venda
+const typedCents = () => Number(typed || 0);
+function cartTotal() { return cart.reduce((sum, item) => sum + item.cents * item.qty, 0); }
+function chargeTotal() { return cartTotal() + typedCents(); }
+function addToCart(name, cents, productId = null) {
+  const existing = productId && cart.find(item => item.productId === productId);
+  if (cartTotal() + cents > MAX_CENTS || (existing && existing.qty >= 999)) { showToast('Valor máximo da venda atingido'); return false; }
+  if (existing) existing.qty++;
+  else cart.push({ productId, name, cents, qty: 1 });
+  renderSale();
+  return true;
+}
+// O valor digitado entra sozinho na venda ao cobrar: esquecer "Adicionar" não perde dinheiro.
+function commitTyped() {
+  const cents = typedCents();
+  if (!cents) return true;
+  if (!addToCart('Avulso', cents)) return false;
+  typed = '';
+  renderSale();
+  return true;
+}
+function registerSale(method, received) {
+  const total = cartTotal();
+  if (!total) return;
+  const sale = { id: newId(), at: Date.now(), items: cart.map(({ name, cents, qty }) => ({ name, cents, qty })), total, method };
+  if (method === 'dinheiro') sale.received = received;
+  const snapshot = cart.map(item => ({ ...item }));
+  data.sales.push(sale);
+  data.sales = data.sales.slice(-MAX_SALES);
+  clearImportUndo();
+  persist();
+  cart = [];
+  renderSale();
+  const change = method === 'dinheiro' && received > total ? `, troco ${brl(received - total)}` : '';
+  showToast(`${METHODS[method]}: ${brl(total)} registrado${change}`, () => {
+    // Desfazer imediato de um toque errado: a venda some e o carrinho volta como estava.
+    data.sales = data.sales.filter(s => s.id !== sale.id);
+    persist();
+    cart = snapshot;
+    renderSale();
+    showToast('Venda desfeita');
+  });
+}
+function todaySales() { const today = dayKey(Date.now()); return data.sales.filter(s => dayKey(s.at) === today); }
+
+// Interface
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function renderProducts() {
+  $('products').replaceChildren(...data.products.map(product => {
+    const button = el('button', 'tag');
+    button.type = 'button';
+    button.setAttribute('aria-label', `Adicionar ${product.name}, ${brl(product.cents)}`);
+    button.append(el('span', 'tag-name', product.name), el('span', 'tag-price num', amount(product.cents)));
+    button.addEventListener('click', () => addToCart(product.name, product.cents, product.id));
+    return button;
+  }));
+  $('products').hidden = !data.products.length;
+}
+function renderSale() {
+  const lines = cart.map((item, index) => {
+    const line = el('div', 'line'), stepper = el('div', 'stepper');
+    const minus = el('button', '', '−'), plus = el('button', '', '+');
+    minus.type = plus.type = 'button';
+    minus.setAttribute('aria-label', `Tirar um ${item.name}`);
+    plus.setAttribute('aria-label', `Pôr mais um ${item.name}`);
+    minus.addEventListener('click', () => { if (--item.qty <= 0) cart.splice(index, 1); renderSale(); });
+    plus.addEventListener('click', () => {
+      if (item.qty >= 999 || cartTotal() + item.cents > MAX_CENTS) { showToast('Valor máximo da venda atingido'); return; }
+      item.qty++; renderSale();
+    });
+    stepper.append(minus, plus);
+    line.append(el('span', 'line-name', `${item.qty > 1 ? `${item.qty} × ` : ''}${item.name}`), stepper, el('span', 'line-value num', amount(item.cents * item.qty)));
+    return line;
+  });
+  if (!lines.length) lines.push(el('p', 'empty', data.products.length ? 'Toque num produto ou digite um valor.' : 'Digite um valor ou cadastre produtos em Configurações.'));
+  $('cart').replaceChildren(...lines);
+  const total = chargeTotal(), previous = $('total').textContent;
+  $('total').textContent = brl(total);
+  fit($('total'));
+  $('typed-row').hidden = !typedCents();
+  $('typed').textContent = `+ ${amount(typedCents())}`;
+  $('add-amount').disabled = !typedCents();
+  document.querySelectorAll('[data-method]').forEach(button => { button.disabled = !total; });
+  if (previous !== $('total').textContent) { $('cartaz').classList.remove('is-bumped'); void $('cartaz').offsetWidth; $('cartaz').classList.add('is-bumped'); }
+}
+// Encolhe o número do cartaz até caber; só mede com o cartaz visível.
+function fit(node) {
+  node.style.fontSize = '';
+  const max = node.closest('.cartaz').clientWidth - 28;
+  let size = parseFloat(getComputedStyle(node).fontSize);
+  while (max > 0 && node.scrollWidth > max && size > 20) { size -= 2; node.style.fontSize = `${size}px`; }
+}
+function stat(label, value) {
+  const row = el('p', 'stat');
+  row.append(el('span', '', label), el('span', 'num', value));
+  return row;
+}
+function renderDay() {
+  const sales = todaySales(), valid = sales.filter(s => !s.canceled);
+  const sum = list => list.reduce((total, s) => total + s.total, 0);
+  $('day-total').textContent = brl(sum(valid));
+  const rows = [stat('Vendas', String(valid.length))];
+  for (const [method, label] of Object.entries(METHODS)) rows.push(stat(label, amount(sum(valid.filter(s => s.method === method)))));
+  rows.push(stat('Na gaveta, sem o fundo de troco', amount(sum(valid.filter(s => s.method === 'dinheiro')))));
+  if (sales.length > valid.length) rows.push(stat('Canceladas', String(sales.length - valid.length)));
+  $('day-summary').replaceChildren(...rows);
+  const counts = new Map();
+  valid.forEach(s => s.items.forEach(i => counts.set(i.name, (counts.get(i.name) || 0) + i.qty)));
+  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, qty]) => stat(name, `${qty} ×`));
+  $('day-top').replaceChildren(...(top.length ? top : [el('p', 'muted', 'Nenhuma venda hoje.')]));
+  $('day-sales').replaceChildren(...sales.slice().reverse().map(sale => {
+    const li = el('li'), time = new Date(sale.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const method = el('span', '', sale.canceled ? `${METHODS[sale.method]}, cancelada: ${sale.canceled.reason}` : METHODS[sale.method]);
+    const value = el('span', 'num', amount(sale.total));
+    if (sale.canceled) { method.classList.add('is-canceled'); value.classList.add('is-canceled'); }
+    li.append(el('span', 'muted', time), method, value);
+    if (sale.canceled) li.append(el('span'));
+    else {
+      const button = el('button', 'mini', 'Cancelar');
+      button.type = 'button';
+      button.setAttribute('aria-label', `Cancelar venda de ${brl(sale.total)} às ${time}`);
+      button.addEventListener('click', () => openCancel(sale, time));
+      li.append(button);
+    }
+    return li;
+  }));
+}
+function openCancel(sale, time) {
+  cancelTarget = sale;
+  $('cancel-sale').textContent = `${METHODS[sale.method]}, ${brl(sale.total)}, às ${time}`;
+  $('cancel-dialog').querySelector('input[value="Cliente desistiu"]').checked = true;
+  $('cancel-other').value = ''; $('cancel-other').hidden = true;
+  $('cancel-dialog').returnValue = '';
+  $('cancel-dialog').showModal();
+}
+function renderSettings() {
+  $('product-list').replaceChildren(...data.products.map(product => {
+    const li = el('li'), remove = el('button', 'mini', 'Remover');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `Remover ${product.name}`);
+    remove.addEventListener('click', () => { data.products = data.products.filter(p => p.id !== product.id); clearImportUndo(); persist(); renderProducts(); renderSettings(); renderSale(); });
+    li.append(el('span', '', product.name), el('span', 'num', amount(product.cents)), remove);
+    return li;
+  }));
+  if (data.pix) { $('pix-type').value = data.pix.type; $('pix-key').value = data.pix.key; $('pix-name').value = data.pix.name; $('pix-city').value = data.pix.city; }
+}
+let toastTimer, toastAction = null;
+function showToast(message, action = null) {
+  $('toast-text').textContent = message;
+  toastAction = action;
+  $('toast-action').hidden = !action;
+  $('toast').classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').classList.remove('is-visible'); toastAction = null; $('toast-action').hidden = true; }, action ? UNDO_SALE_MS : 2400);
+}
+function openPayment(method) {
+  if (!commitTyped()) return;
+  const total = cartTotal();
+  if (!total) return;
+  if (method === 'cartao') { registerSale('cartao'); return; }
+  if (method === 'dinheiro') {
+    $('cash-total').textContent = brl(total); $('cash-received').value = ''; updateChange();
+    $('cash-dialog').returnValue = ''; $('cash-dialog').showModal(); fit($('cash-total')); return;
+  }
+  if (!data.pix) { showToast('Cadastre sua chave Pix em Configurações'); return; }
+  try {
+    const code = pixPayload(data.pix, total);
+    $('pix-amount').textContent = brl(total); $('pix-code').value = code; $('pix-qr').innerHTML = qrSvg(code);
+    $('pix-dialog').returnValue = ''; $('pix-dialog').showModal(); fit($('pix-amount'));
+  } catch (error) { showToast(`Não foi possível gerar o Pix: ${error.message}`); }
+}
+function updateChange() {
+  const received = parseMoney($('cash-received').value), total = cartTotal();
+  const ok = received !== null && received >= total;
+  $('cash-change').textContent = ok ? brl(received - total) : '—';
+  $('cash-confirm').disabled = !ok;
+}
+
+// Dados: exportar e importar
+function setDataMessage(message) { $('data-message').textContent = message; }
+function hasImportUndo() { try { return localStorage.getItem(UNDO_KEY) !== null; } catch { return false; } }
+// Qualquer alteração do usuário invalida o desfazer, para a restauração nunca apagar dado novo.
+function clearImportUndo() {
+  try { localStorage.removeItem(UNDO_KEY); } catch { /* Sem armazenamento não há chave para apagar. */ }
+  $('undo-import').hidden = true;
+}
+async function exportData() {
+  const date = new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `${APP_NAME}-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`;
+  const payload = { app: APP_NAME, format: EXPORT_FORMAT, exportedAt: date.toISOString(), data };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); setDataMessage('Arquivo exportado.'); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob), link = document.createElement('a');
+  link.href = url; link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setDataMessage(`Arquivo ${name} salvo.`);
+}
+async function readImportFile(file) {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('Arquivo grande demais (máximo de 1 MB).');
+  let payload;
+  try { payload = JSON.parse(await file.text()); } catch { throw new Error('O arquivo não é um backup válido (JSON inválido).'); }
+  if (!payload || typeof payload !== 'object') throw new Error('O arquivo não é um backup do nano-pdv.');
+  if (payload.app !== APP_NAME) throw new Error(typeof payload.app === 'string' ? `Este arquivo é do ${payload.app}, não do nano-pdv.` : 'O arquivo não é um backup do nano-pdv.');
+  if (payload.format !== EXPORT_FORMAT || !isSupported(payload.data)) throw new Error('Este backup foi feito por outra versão do app e não pode ser importado aqui.');
+  return payload.data;
+}
+// Calcula a mesclagem sem gravar nada; a prévia mostra o resultado antes da confirmação.
+function planImport(incoming) {
+  const valid = incoming.sales.filter(validSale), seen = new Set(data.sales.map(s => s.id)), fresh = [];
+  let existing = 0;
+  for (const sale of valid) { if (seen.has(sale.id)) { existing++; continue; } seen.add(sale.id); fresh.push(sale); }
+  const merged = [...data.sales, ...fresh].sort((a, b) => a.at - b.at);
+  const products = !data.products.length ? cleanProducts(incoming.products) : [];
+  const pix = !data.pix ? cleanPix(incoming.pix) : null;
+  return {
+    next: { version: VERSION, products: products.length ? products : data.products, pix: pix || data.pix, sales: merged.slice(-MAX_SALES) },
+    total: incoming.sales.length, added: fresh.length, existing, invalid: incoming.sales.length - valid.length,
+    overflow: Math.max(0, merged.length - MAX_SALES), products: products.length, pix: Boolean(pix)
+  };
+}
+function showImportPreview(plan) {
+  const rows = [stat('Vendas no arquivo', String(plan.total)), stat('Novas', String(plan.added)), stat('Já existentes', String(plan.existing))];
+  if (plan.invalid) rows.push(stat('Inválidas, ignoradas', String(plan.invalid)));
+  if (plan.overflow) rows.push(stat(`Mais antigas além de ${MAX_SALES}, removidas`, String(plan.overflow)));
+  $('import-summary').replaceChildren(...rows);
+  const config = [plan.products ? `${plan.products} produto(s)` : '', plan.pix ? 'chave Pix' : ''].filter(Boolean);
+  $('import-config').textContent = config.length ? `Também entram: ${config.join(' e ')}.` : '';
+  $('import-config').hidden = !config.length;
+  const hasChanges = plan.added > 0 || config.length > 0;
+  $('import-empty').hidden = hasChanges;
+  $('import-confirm').hidden = !hasChanges;
+  $('import-dialog').returnValue = '';
+  $('import-dialog').showModal();
+}
+function applyImport(plan) {
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify(data)); }
+  catch { setDataMessage('Não foi possível preparar o desfazer; a importação foi cancelada.'); return; }
+  data = plan.next;
+  persist(); renderProducts(); renderSettings(); renderSale();
+  $('undo-import').hidden = false;
+  setDataMessage(`Importação concluída: ${plan.added} venda(s) nova(s).`);
+}
+function undoImport() {
+  let previous = null;
+  try { previous = JSON.parse(localStorage.getItem(UNDO_KEY)); } catch { previous = null; }
+  if (!isSupported(previous)) { clearImportUndo(); setDataMessage('Não há importação para desfazer.'); return; }
+  data = cleanData(previous);
+  persist(); clearImportUndo(); renderProducts(); renderSettings(); renderSale();
+  if (!data.pix) $('pix-form').reset();
+  setDataMessage('Importação desfeita.');
+}
+
+// Eventos
+function bindEvents() {
+  // Teclado de calculadora: ⌫ no alto, "Adicionar" alto à direita, 0 largo.
+  const keys = ['1','2','3','⌫','4','5','6','+','7','8','9','00','0'].map(key => {
+    if (key === '+') {
+      const add = el('button', 'key key-add');
+      add.type = 'button'; add.id = 'add-amount';
+      add.setAttribute('aria-label', 'Adicionar valor à venda');
+      add.append(el('span', '', '+'), 'Adicionar');
+      return add;
+    }
+    const button = el('button', key === '⌫' ? 'key key-erase' : key === '0' ? 'key key-zero' : 'key', key);
+    button.type = 'button';
+    if (key === '⌫') button.setAttribute('aria-label', 'Apagar último dígito');
+    button.addEventListener('click', () => {
+      if (key === '⌫') typed = typed.slice(0, -1);
+      else if ((typed + key).replace(/^0+/, '').length <= 7) typed = (typed + key).replace(/^0+/, '');
+      renderSale();
+    });
+    return button;
+  });
+  $('keypad').replaceChildren(...keys);
+  $('add-amount').addEventListener('click', commitTyped);
+  document.querySelectorAll('[data-method]').forEach(button => button.addEventListener('click', () => openPayment(button.dataset.method)));
+  $('toast-action').addEventListener('click', () => { const action = toastAction; toastAction = null; $('toast-action').hidden = true; $('toast').classList.remove('is-visible'); action?.(); });
+  $('cash-received').addEventListener('input', updateChange);
+  $('cash-exact').addEventListener('click', () => { $('cash-received').value = amount(cartTotal()); updateChange(); });
+  $('cash-dialog').addEventListener('close', () => {
+    const received = parseMoney($('cash-received').value);
+    if ($('cash-dialog').returnValue === 'confirm' && received !== null && received >= cartTotal()) registerSale('dinheiro', received);
+  });
+  $('pix-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('pix-code').value); showToast('Código Pix copiado'); }
+    catch { $('pix-code').select(); showToast('Selecione e copie o código'); }
+  });
+  $('pix-dialog').addEventListener('close', () => { if ($('pix-dialog').returnValue === 'confirm') registerSale('pix'); });
+  $('open-day').addEventListener('click', () => { renderDay(); $('day-dialog').showModal(); fit($('day-total')); });
+  $('cancel-dialog').addEventListener('change', () => { const other = $('cancel-dialog').querySelector('input[value="outro"]').checked; $('cancel-other').hidden = !other; if (other) $('cancel-other').focus(); });
+  $('cancel-dialog').addEventListener('close', () => {
+    const sale = cancelTarget;
+    cancelTarget = null;
+    if ($('cancel-dialog').returnValue !== 'confirm' || !sale) return;
+    const choice = $('cancel-dialog').querySelector('input[name="reason"]:checked').value;
+    const reason = (choice === 'outro' ? $('cancel-other').value.trim() : choice).slice(0, 80) || 'sem motivo';
+    sale.canceled = { at: Date.now(), reason };
+    clearImportUndo(); persist(); renderDay(); fit($('day-total'));
+    showToast(`Venda de ${brl(sale.total)} cancelada`);
+  });
+  $('open-settings').addEventListener('click', () => {
+    renderSettings(); setDataMessage(''); $('pix-message').textContent = ''; $('product-message').textContent = '';
+    $('undo-import').hidden = !hasImportUndo(); $('settings-dialog').showModal();
+  });
+  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+  $('product-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = $('product-name').value.trim(), cents = parseMoney($('product-price').value);
+    if (data.products.length >= MAX_PRODUCTS) { $('product-message').textContent = `Limite de ${MAX_PRODUCTS} produtos.`; return; }
+    if (!name) { $('product-message').textContent = 'Informe o nome.'; return; }
+    if (cents === null || !isCents(cents)) { $('product-message').textContent = 'Preço inválido: use até 2 casas, como 3,50.'; return; }
+    data.products.push({ id: newId(), name, cents });
+    clearImportUndo(); persist(); renderProducts(); renderSettings(); renderSale();
+    $('product-form').reset(); $('product-message').textContent = '';
+  });
+  $('pix-form').addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      data.pix = normalizePix($('pix-type').value, $('pix-key').value, $('pix-name').value, $('pix-city').value);
+      clearImportUndo(); persist(); renderSettings();
+      $('pix-message').className = 'message'; $('pix-message').textContent = `Pix salvo: ${data.pix.key}`;
+    } catch (error) { $('pix-message').className = 'message error'; $('pix-message').textContent = error.message; }
+  });
+  $('export-data').addEventListener('click', () => { exportData().catch(error => setDataMessage(`Falha ao exportar: ${error.message}`)); });
+  $('import-data').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async event => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    try { pendingImport = planImport(await readImportFile(file)); setDataMessage(''); showImportPreview(pendingImport); }
+    catch (error) { setDataMessage(error.message); }
+  });
+  $('import-dialog').addEventListener('close', () => {
+    if ($('import-dialog').returnValue === 'confirm' && pendingImport) applyImport(pendingImport);
+    pendingImport = null;
+  });
+  $('undo-import').addEventListener('click', undoImport);
+}
+
+// Instalação e offline
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Service Worker indisponível:', error));
+}
+function initInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !('popover' in HTMLElement.prototype)) return;
+  const panel = $('install-panel'), now = $('install-now');
+  let deferred = null;
+  $('install-open').hidden = false;
+  window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferred = event; now.hidden = false; });
+  now.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt(); await deferred.userChoice;
+    deferred = null; now.hidden = true; panel.hidePopover();
+  });
+  window.addEventListener('appinstalled', () => { $('install-open').hidden = true; panel.hidePopover(); });
+}
+
+// Init
+bindEvents();
+renderProducts(); renderSale();
+$('storage-warning').hidden = !storageFailed;
+$('backup-warning').hidden = !backupNotice;
+registerServiceWorker(); initInstall();
+</script>
+</body>
+</html>

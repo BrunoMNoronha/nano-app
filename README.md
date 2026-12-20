@@ -32,6 +32,8 @@ No momento o repositório contém os seguintes apps:
 
 `nano-weight.html` — Registro de pesagens por Bluetooth Low Energy quando a balança expõe o serviço padrão, com entrada manual, histórico local e diagnóstico de pacotes para outros serviços BLE. A compatibilidade Bluetooth depende do navegador e do protocolo da balança. Na seção Dados é possível exportar um backup JSON e importá-lo em outro aparelho (mescla sem duplicar, limite de 1000 pesagens, com prévia e opção de desfazer).
 
+`nano-pdv.html` — Caixa para vendedor informal ou MEI, sem nota fiscal: grade opcional de até 12 produtos e teclado para valores avulsos, pagamento em dinheiro (com troco), Pix (QR code e copia e cola com o valor da venda, gerados no próprio aparelho a partir da chave do vendedor; o app não confirma o recebimento) ou cartão, cancelamento de venda com motivo e fechamento do dia por forma de pagamento. O total aparece num cartaz amarelo de feira, legível no sol; o valor digitado entra sozinho na venda ao cobrar, e toda venda pode ser desfeita no aviso logo após o registro. Valores em centavos inteiros; até 5000 vendas salvas localmente, com exportar/importar.
+
 Outros apps estão planejados — veja a seção [Roadmap](#roadmap).
 
 ## Como usar
@@ -70,7 +72,8 @@ nano-app/
 ├── index.html                # Página inicial (acesso, instalação, download)
 ├── nano-water.html           # Hidratação diária e histórico
 ├── nano-weight.html          # Pesagens e diagnóstico BLE
-├── manifest*.webmanifest     # Manifests (index, water, weight)
+├── nano-pdv.html             # Caixa: vendas, Pix e fechamento do dia
+├── manifest*.webmanifest     # Manifests (index, water, weight, pdv)
 ├── sw.js                     # Service Worker (cache offline)
 ├── icons/                    # Ícones PNG dos apps
 └── README.md
