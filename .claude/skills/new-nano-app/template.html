@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="__DESCRIPTION__ Offline, sem conta.">
+<meta name="theme-color" content="__BG__" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="__BG_DARK__" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/__SLUG__-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-__SLUG__.png">
+<link rel="manifest" href="./manifest-__SLUG__.webmanifest">
+<title>nano-__SLUG__ · __NAME__</title>
+<style>
+/* ===== Tokens ===== */
+:root {
+  color-scheme: light dark;
+  --bg: __BG__; --card: __CARD__; --ink: __INK__; --muted: __MUTED__; --line: __LINE__;
+  --accent: __ACCENT__; --on: __ON__; --soft: __SOFT__; --danger: #a33434;
+  --radius: 18px; --tap: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: __BG_DARK__; --card: __CARD_DARK__; --ink: __INK_DARK__; --muted: __MUTED_DARK__; --line: __LINE_DARK__;
+    --accent: __ACCENT_DARK__; --on: __ON_DARK__; --soft: __SOFT_DARK__; --danger: #ffaaa7;
+  }
+}
+/* ===== Base ===== */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* ===== Layout ===== */
+.app { max-width: 560px; min-height: 100dvh; margin: auto; padding: 20px 16px calc(24px + env(safe-area-inset-bottom)); display: grid; align-content: start; gap: 16px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { font-size: 1.45rem; margin: 0; }
+h2 { font-size: 1.06rem; margin: 0 0 12px; }
+p { margin: 0 0 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.stack { display: grid; gap: 10px; }
+/* ===== Componentes ===== */
+.btn { min-height: var(--tap); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 650; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.field { min-width: 0; width: 100%; min-height: var(--tap); border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); padding: 8px 12px; }
+label { display: grid; gap: 5px; font-weight: 600; }
+small, .muted { color: var(--muted); }
+.hero { text-align: center; padding: 24px 18px; }
+.value { display: block; font-size: clamp(2.8rem, 12vw, 4.5rem); font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 12px 0; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; }
+.list li:first-child { border: 0; }
+.mini { min-height: 44px; min-width: 44px; padding: 8px; color: var(--danger); }
+details summary { min-height: 44px; cursor: pointer; padding: 8px 0; font-weight: 650; }
+/* ===== Instalação ===== */
+.install-row { text-align: center; margin: 0; }
+.install-open { min-height: var(--tap); padding: 0 16px; border: 0; background: transparent; color: var(--accent); font-weight: 650; text-decoration: underline; }
+#install-panel { inset: auto 0 max(16px, env(safe-area-inset-bottom)) 0; margin: 0 auto; width: min(calc(100% - 32px), 480px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); padding: 18px; }
+#install-panel:popover-open { display: grid; gap: 12px; }
+#install-panel h2, #install-panel p, #install-panel ul { margin: 0; }
+#install-panel ul { padding-left: 20px; display: grid; gap: 6px; }
+/* ===== Dados ===== */
+#import-dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); width: min(calc(100% - 32px), 420px); padding: 18px; }
+#import-dialog::backdrop { background: rgb(0 0 0 / .4); }
+#data-message:empty { display: none; }
+/* ===== Estados ===== */
+[hidden] { display: none !important; }
+.error { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>nano-__SLUG__</h1></header>
+<main class="stack">
+<!-- TODO(domínio): troque o resumo, o formulário e o histórico pelo que o app precisa. -->
+<section class="card hero" aria-labelledby="summary-title">
+<h2 id="summary-title">Hoje</h2>
+<output class="value" id="today-count">0</output>
+<p class="muted" id="last-entry">Nenhum registro ainda</p>
+</section>
+<section class="card" aria-labelledby="add-title">
+<h2 id="add-title">Novo registro</h2>
+<form id="add-form" class="stack">
+<label for="entry-text">Anotação<input class="field" id="entry-text" maxlength="120" autocomplete="off" required placeholder="Ex.: descreva o registro"></label>
+<button class="btn primary" type="submit">Registrar</button>
+</form>
+</section>
+<section class="card" aria-labelledby="history-title"><h2 id="history-title">Histórico</h2><ul class="list" id="history"></ul></section>
+<details class="card" id="data"><summary>Dados</summary>
+<div class="stack">
+<p class="muted">Salve uma cópia para trocar de aparelho ou recuperar seus registros. O arquivo não é protegido: guarde-o com cuidado.</p>
+<button class="btn" id="export-data" type="button">Exportar</button>
+<button class="btn" id="import-data" type="button">Importar</button>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<button class="btn" id="undo-import" type="button" hidden>Desfazer última importação</button>
+<p id="data-message" role="status"></p>
+</div></details>
+<p id="storage-warning" class="error" role="status" hidden>Armazenamento indisponível. Os registros desta sessão podem se perder ao recarregar.</p>
+<p id="backup-warning" class="error" role="status" hidden>Os dados salvos anteriormente não puderam ser lidos por esta versão do app. Uma cópia de segurança foi mantida neste aparelho.</p>
+</main>
+<p class="install-row"><button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button></p>
+</div>
+<dialog id="install-panel" popover="manual" aria-labelledby="install-title">
+<h2 id="install-title">Instalar no celular</h2>
+<button class="btn primary" id="install-now" type="button" hidden>Instalar agora</button>
+<ul>
+<li><strong>Android (Chrome):</strong> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.</li>
+<li><strong>iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”.</li>
+</ul>
+<p>Abre como app e funciona offline. Seus registros ficam só neste aparelho.</p>
+<button class="btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
+</dialog>
+<dialog id="import-dialog" aria-labelledby="import-title">
+<form method="dialog" class="stack">
+<h2 id="import-title">Importar dados</h2>
+<p id="import-summary"></p>
+<p id="import-empty" hidden>Nada a importar: os registros do arquivo já estão neste aparelho ou são inválidos.</p>
+<div class="row"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" id="import-confirm" value="confirm">Importar</button></div>
+</form>
+</dialog>
+<script>
+'use strict';
+// ===== Constantes =====
+const APP_NAME = 'nano-__SLUG__';
+const KEY = `${APP_NAME}:data`;
+const VERSION = 1;
+const MAX_ENTRIES = 1000;
+const EXPORT_FORMAT = 1;
+const MAX_IMPORT_BYTES = 1_000_000;
+const UNDO_KEY = `${APP_NAME}:undo`;
+const BACKUP_KEY = `${KEY}:backup`;
+const $ = (id) => document.getElementById(id);
+
+// ===== Estado =====
+let backupNotice = false;
+let pendingImport = null;
+let entries = loadEntries();
+
+// ===== Persistência =====
+// Dados que esta versão não sabe ler são copiados para BACKUP_KEY antes de qualquer gravação.
+// Ao mudar o formato salvo, suba VERSION e leia a versão anterior em vez de descartá-la.
+function loadEntries() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw === null) return [];
+    const parsed = JSON.parse(raw);
+    if (isSupported(parsed)) return cleanEntries(parsed.entries).slice(-MAX_ENTRIES);
+  } catch { if (raw === null) return []; }
+  backupRaw(raw);
+  return [];
+}
+function backupRaw(raw) {
+  try { if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw); backupNotice = true; }
+  catch { /* Sem armazenamento não há como preservar; o aviso de armazenamento cobre o caso ao salvar. */ }
+}
+function isSupported(data) { return data?.version === VERSION && Array.isArray(data.entries); }
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify({ version: VERSION, entries })); $('storage-warning').hidden = true; }
+  catch { $('storage-warning').hidden = false; }
+}
+
+// ===== Domínio =====
+// TODO(domínio): ajuste o formato do registro, a validação e as regras do app.
+function validEntry(e) { return e && typeof e.id === 'string' && Number.isFinite(e.at) && e.at > 0 && typeof e.text === 'string' && e.text.trim().length > 0 && e.text.length <= 120; }
+function cleanEntries(list) { return list.filter(validEntry).map(({ id, at, text }) => ({ id, at, text: text.trim() })); }
+function dayKey(at) { const d = new Date(at); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+function formatDate(at) { return new Date(at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); }
+function addEntry(text) {
+  entries.push({ id: crypto.randomUUID(), at: Date.now(), text: text.trim() });
+  entries = entries.slice(-MAX_ENTRIES);
+  clearImportUndo(); persist(); render();
+}
+function removeEntry(id) {
+  entries = entries.filter((e) => e.id !== id);
+  clearImportUndo(); persist(); render();
+}
+
+// ===== Interface =====
+function render() {
+  const today = dayKey(Date.now());
+  const last = entries.at(-1);
+  $('today-count').textContent = String(entries.filter((e) => dayKey(e.at) === today).length);
+  $('last-entry').textContent = last ? `Último: ${formatDate(last.at)}` : 'Nenhum registro ainda';
+  const items = entries.slice().reverse().slice(0, 30).map((entry) => {
+    const li = document.createElement('li');
+    const info = document.createElement('span');
+    const strong = document.createElement('strong'); strong.textContent = entry.text;
+    const when = document.createElement('small'); when.textContent = ` · ${formatDate(entry.at)}`;
+    info.append(strong, when);
+    const remove = document.createElement('button');
+    remove.className = 'btn mini'; remove.type = 'button'; remove.textContent = 'Excluir';
+    remove.setAttribute('aria-label', `Excluir registro de ${formatDate(entry.at)}`);
+    remove.addEventListener('click', () => { if (confirm('Excluir este registro?')) removeEntry(entry.id); });
+    li.append(info, remove);
+    return li;
+  });
+  $('history').replaceChildren(...items);
+  if (!items.length) $('history').textContent = 'Nenhum registro ainda.';
+}
+function bindEvents() {
+  $('add-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = $('entry-text');
+    if (!input.value.trim()) { input.setCustomValidity('Escreva algo para registrar.'); input.reportValidity(); return; }
+    addEntry(input.value);
+    input.value = '';
+  });
+  $('entry-text').addEventListener('input', (event) => event.target.setCustomValidity(''));
+}
+
+// ===== Dados: exportar e importar =====
+function setDataMessage(message) { $('data-message').textContent = message; }
+function hasImportUndo() { try { return localStorage.getItem(UNDO_KEY) !== null; } catch { return false; } }
+// Qualquer alteração do usuário invalida o desfazer, para a restauração nunca apagar dado novo.
+function clearImportUndo() {
+  try { localStorage.removeItem(UNDO_KEY); } catch { /* Sem armazenamento não há chave para apagar. */ }
+  $('undo-import').hidden = true;
+}
+async function exportData() {
+  const date = new Date(), pad = (n) => String(n).padStart(2, '0');
+  const name = `${APP_NAME}-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`;
+  const payload = { app: APP_NAME, format: EXPORT_FORMAT, exportedAt: date.toISOString(), data: { version: VERSION, entries } };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); setDataMessage('Arquivo exportado.'); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setDataMessage(`Arquivo ${name} salvo.`);
+}
+async function readImportFile(file) {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('Arquivo grande demais (máximo de 1 MB).');
+  let payload;
+  try { payload = JSON.parse(await file.text()); } catch { throw new Error('O arquivo não é um backup válido (JSON inválido).'); }
+  if (!payload || typeof payload !== 'object') throw new Error(`O arquivo não é um backup do ${APP_NAME}.`);
+  if (payload.app !== APP_NAME) throw new Error(typeof payload.app === 'string' ? `Este arquivo é do ${payload.app}, não do ${APP_NAME}.` : `O arquivo não é um backup do ${APP_NAME}.`);
+  if (payload.format !== EXPORT_FORMAT || !isSupported(payload.data)) throw new Error('Este backup foi feito por outra versão do app e não pode ser importado aqui.');
+  return payload.data.entries;
+}
+// Calcula a mesclagem sem gravar nada; a prévia mostra o resultado antes da confirmação.
+function planImport(list) {
+  const valid = cleanEntries(list);
+  const seen = new Set(entries.map((e) => e.id)), fresh = [];
+  let existing = 0;
+  for (const entry of valid) {
+    if (seen.has(entry.id)) { existing++; continue; }
+    seen.add(entry.id); fresh.push(entry);
+  }
+  const merged = [...entries, ...fresh].sort((a, b) => a.at - b.at);
+  return { next: merged.slice(-MAX_ENTRIES), total: list.length, added: fresh.length, existing, invalid: list.length - valid.length, overflow: Math.max(0, merged.length - MAX_ENTRIES) };
+}
+function showImportPreview(plan) {
+  const parts = [`No arquivo: ${plan.total}`, `Novos: ${plan.added}`, `Já existentes: ${plan.existing}`];
+  if (plan.invalid) parts.push(`Inválidos (ignorados): ${plan.invalid}`);
+  if (plan.overflow) parts.push(`Mais antigos além do limite de ${MAX_ENTRIES} (removidos): ${plan.overflow}`);
+  $('import-summary').textContent = parts.join(' · ');
+  $('import-empty').hidden = plan.added > 0;
+  $('import-confirm').hidden = plan.added === 0;
+  $('import-dialog').returnValue = '';
+  $('import-dialog').showModal();
+}
+function applyImport(plan) {
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify({ version: VERSION, entries })); }
+  catch { setDataMessage('Não foi possível preparar o desfazer; a importação foi cancelada.'); return; }
+  entries = plan.next;
+  persist(); render();
+  $('undo-import').hidden = false;
+  setDataMessage(`Importação concluída: ${plan.added} registro(s) novo(s).`);
+}
+function undoImport() {
+  let previous = null;
+  try { previous = JSON.parse(localStorage.getItem(UNDO_KEY)); } catch { previous = null; }
+  if (!isSupported(previous)) { clearImportUndo(); setDataMessage('Não há importação para desfazer.'); return; }
+  entries = cleanEntries(previous.entries).slice(-MAX_ENTRIES);
+  persist(); clearImportUndo(); render();
+  setDataMessage('Importação desfeita.');
+}
+function bindDataEvents() {
+  $('export-data').addEventListener('click', () => { exportData().catch((error) => setDataMessage(`Falha ao exportar: ${error.message}`)); });
+  $('import-data').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    try { pendingImport = planImport(await readImportFile(file)); setDataMessage(''); showImportPreview(pendingImport); }
+    catch (error) { setDataMessage(error.message); }
+  });
+  $('import-dialog').addEventListener('close', () => {
+    if ($('import-dialog').returnValue === 'confirm' && pendingImport) applyImport(pendingImport);
+    pendingImport = null;
+  });
+  $('undo-import').addEventListener('click', undoImport);
+  $('undo-import').hidden = !hasImportUndo();
+  $('backup-warning').hidden = !backupNotice;
+}
+
+// ===== Instalação e offline =====
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Service Worker indisponível:', error));
+}
+function initInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !('popover' in HTMLElement.prototype)) return;
+  const panel = $('install-panel'), now = $('install-now');
+  let deferred = null;
+  $('install-open').hidden = false;
+  window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); deferred = event; now.hidden = false; });
+  now.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt(); await deferred.userChoice;
+    deferred = null; now.hidden = true; panel.hidePopover();
+  });
+  window.addEventListener('appinstalled', () => { $('install-open').hidden = true; panel.hidePopover(); });
+}
+
+// ===== Init =====
+render(); bindEvents(); bindDataEvents(); registerServiceWorker(); initInstall();
+</script>
+</body>
+</html>
