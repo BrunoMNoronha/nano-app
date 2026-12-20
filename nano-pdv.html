@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Ponto de venda com estoque, formas de pagamento e fechamento de caixa. Offline, sem conta.">
+<meta name="theme-color" content="#fbf5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181a1b" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/pdv-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-pdv.png">
+<link rel="manifest" href="./manifest-pdv.webmanifest">
+<title>nano-pdv · Caixa</title>
+<style>
+/* ===== Tokens ===== */
+:root {
+  color-scheme: light dark;
+  --bg: #fbf5f0; --card: #ffffff; --ink: #241d16; --muted: #4b4e4d; --line: #efd9c9;
+  --accent: #b45309; --on: #ffffff; --soft: #f4e5da; --danger: #a33434;
+  --radius: 18px; --tap: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #181a1b; --card: #262523; --ink: #fdfaf7; --muted: #d5c6ba; --line: #463d36;
+    --accent: #ddb290; --on: #202020; --soft: #3f3832; --danger: #ffaaa7;
+  }
+}
+/* ===== Base ===== */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* ===== Layout ===== */
+.app { max-width: 560px; min-height: 100dvh; margin: auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); display: grid; align-content: start; gap: 16px; }
+header { display: grid; gap: 12px; }
+h1 { font-size: 1.45rem; margin: 0; }
+h2 { font-size: 1.06rem; margin: 0 0 12px; }
+p { margin: 0 0 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.stack { display: grid; gap: 10px; }
+.spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* ===== Componentes ===== */
+.btn { min-height: var(--tap); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 650; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.danger { color: var(--danger); }
+.field { min-width: 0; width: 100%; min-height: var(--tap); border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); padding: 8px 12px; }
+label { display: grid; gap: 5px; font-weight: 600; }
+.check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); }
+.check input { width: 22px; height: 22px; }
+small, .muted { color: var(--muted); }
+.money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; }
+.list li:first-child { border: 0; }
+.list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-grid .wide { grid-column: 1 / -1; }
+details summary { min-height: 44px; cursor: pointer; padding: 8px 0; font-weight: 650; }
+/* ===== Abas ===== */
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--soft); }
+.tab { min-height: var(--tap); border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-weight: 650; }
+.tab[aria-selected="true"] { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+/* ===== Vender ===== */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.prod { display: grid; gap: 2px; text-align: left; min-height: 76px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.prod strong { overflow-wrap: anywhere; }
+.prod .money { color: var(--accent); font-weight: 700; }
+.prod[data-in-cart] { border: 2px solid var(--accent); }
+.qty { display: flex; align-items: center; gap: 6px; }
+.qty button { min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; }
+.qty output { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.charge-bar { position: sticky; bottom: 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+.charge-bar .btn { width: 100%; font-size: 1.15rem; }
+/* ===== Cobrança ===== */
+dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); width: min(calc(100% - 32px), 440px); padding: 18px; }
+dialog::backdrop { background: rgb(0 0 0 / .4); }
+.total { font-size: clamp(2.2rem, 10vw, 3rem); font-weight: 750; font-variant-numeric: tabular-nums; margin: 0; }
+.pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 0; margin: 0; }
+.pay-options label { display: flex; align-items: center; justify-content: center; min-height: var(--tap); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.pay-options input { position: absolute; opacity: 0; pointer-events: none; }
+.pay-options label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.pay-options label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.change { font-weight: 700; font-size: 1.1rem; }
+/* ===== Caixa ===== */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stats div { background: var(--soft); border-radius: 12px; padding: 10px 6px; }
+.stats strong { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.canceled { text-decoration: line-through; opacity: .7; }
+/* ===== Instalação ===== */
+.install-row { text-align: center; margin: 0; }
+.install-open { min-height: var(--tap); padding: 0 16px; border: 0; background: transparent; color: var(--accent); font-weight: 650; text-decoration: underline; }
+#install-panel { inset: auto 0 max(16px, env(safe-area-inset-bottom)) 0; margin: 0 auto; width: min(calc(100% - 32px), 480px); }
+#install-panel:popover-open { display: grid; gap: 12px; }
+#install-panel h2, #install-panel p, #install-panel ul { margin: 0; }
+#install-panel ul { padding-left: 20px; display: grid; gap: 6px; }
+/* ===== Estados ===== */
+#data-message:empty, #sell-message:empty { display: none; }
+[hidden] { display: none !important; }
+.error { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>nano-pdv</h1>
+<nav class="tabs" role="tablist" aria-label="Seções">
+<button class="tab" role="tab" id="tab-sell" aria-controls="panel-sell" aria-selected="true" type="button">Vender</button>
+<button class="tab" role="tab" id="tab-products" aria-controls="panel-products" aria-selected="false" type="button">Produtos</button>
+<button class="tab" role="tab" id="tab-cash" aria-controls="panel-cash" aria-selected="false" type="button">Caixa</button>
+</nav>
+</header>
+<main class="stack">
+<!-- ===== Vender ===== -->
+<section class="stack" id="panel-sell" role="tabpanel" aria-labelledby="tab-sell">
+<p class="card muted" id="sell-empty">Cadastre seus produtos na aba Produtos para começar a vender.</p>
+<input class="field" id="search" type="search" placeholder="Buscar produto" aria-label="Buscar produto" autocomplete="off" hidden>
+<div class="grid" id="product-grid"></div>
+<section class="card" aria-labelledby="cart-title">
+<div class="spread"><h2 id="cart-title">Venda atual</h2><button class="btn" id="clear-cart" type="button" hidden>Limpar</button></div>
+<ul class="list" id="cart"></ul>
+<p id="sell-message" class="error" role="status"></p>
+</section>
+<div class="charge-bar"><button class="btn primary" id="charge" type="button" disabled>Cobrar R$ 0,00</button></div>
+</section>
+<!-- ===== Produtos ===== -->
+<section class="stack" id="panel-products" role="tabpanel" aria-labelledby="tab-products" hidden>
+<section class="card" aria-labelledby="new-product-title">
+<h2 id="new-product-title">Novo produto</h2>
+<form id="product-form" class="form-grid">
+<label class="wide" for="product-name">Nome<input class="field" id="product-name" maxlength="60" autocomplete="off" required placeholder="Ex.: Café 250 g"></label>
+<label for="product-price">Preço (R$)<input class="field" id="product-price" inputmode="decimal" autocomplete="off" required placeholder="Ex.: 12,50"></label>
+<label for="product-stock">Estoque<input class="field" id="product-stock" type="number" inputmode="numeric" min="0" max="1000000" step="1" placeholder="Vazio: sem controle"></label>
+<button class="btn primary wide" type="submit">Adicionar produto</button>
+</form>
+</section>
+<section class="card" aria-labelledby="products-title"><h2 id="products-title">Produtos</h2><ul class="list" id="product-list"></ul></section>
+</section>
+<!-- ===== Caixa ===== -->
+<section class="stack" id="panel-cash" role="tabpanel" aria-labelledby="tab-cash" hidden>
+<section class="card stack" aria-labelledby="closing-title">
+<div class="spread"><h2 id="closing-title">Fechamento</h2><select class="field" id="day" aria-label="Dia" style="width:auto"></select></div>
+<div class="stats"><div><small>Total</small><strong id="stat-total">R$ 0,00</strong></div><div><small>Vendas</small><strong id="stat-count">0</strong></div><div><small>Ticket médio</small><strong id="stat-avg">R$ 0,00</strong></div></div>
+<ul class="list" id="by-payment"></ul>
+<button class="btn" id="share-closing" type="button">Compartilhar fechamento</button>
+</section>
+<section class="card" aria-labelledby="sales-title"><h2 id="sales-title">Vendas do dia</h2><ul class="list" id="sales"></ul></section>
+<details class="card" id="data"><summary>Dados</summary>
+<div class="stack">
+<p class="muted">Salve uma cópia para trocar de aparelho ou recuperar produtos e vendas. O arquivo não é protegido: guarde-o com cuidado.</p>
+<button class="btn" id="export-data" type="button">Exportar</button>
+<button class="btn" id="import-data" type="button">Importar</button>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<button class="btn" id="undo-import" type="button" hidden>Desfazer última importação</button>
+<p id="data-message" role="status"></p>
+</div></details>
+</section>
+<p id="storage-warning" class="error" role="status" hidden>Armazenamento indisponível. As vendas desta sessão podem se perder ao recarregar.</p>
+<p id="backup-warning" class="error" role="status" hidden>Os dados salvos anteriormente não puderam ser lidos por esta versão do app. Uma cópia de segurança foi mantida neste aparelho.</p>
+</main>
+<p class="install-row"><button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button></p>
+</div>
+<dialog id="pay-dialog" aria-labelledby="pay-title">
+<div class="stack">
+<h2 id="pay-title">Cobrar</h2>
+<p class="total" id="pay-total">R$ 0,00</p>
+<fieldset class="pay-options" id="pay-options">
+<legend class="muted">Forma de pagamento</legend>
+<label><input type="radio" name="payment" value="dinheiro" checked>Dinheiro</label>
+<label><input type="radio" name="payment" value="pix">Pix</label>
+<label><input type="radio" name="payment" value="debito">Débito</label>
+<label><input type="radio" name="payment" value="credito">Crédito</label>
+</fieldset>
+<div class="stack" id="cash-box">
+<label for="received">Valor recebido (R$)<input class="field" id="received" inputmode="decimal" autocomplete="off" placeholder="Ex.: 50,00"></label>
+<div class="row" id="quick-cash"></div>
+<p class="change" id="change" role="status"></p>
+</div>
+<div class="row"><button class="btn" id="pay-cancel" type="button">Voltar</button><button class="btn primary" id="pay-confirm" type="button">Confirmar venda</button></div>
+</div>
+</dialog>
+<dialog id="done-dialog" aria-labelledby="done-title">
+<div class="stack">
+<h2 id="done-title">Venda concluída</h2>
+<p class="total" id="done-total"></p>
+<p class="change" id="done-change"></p>
+<button class="btn" id="share-receipt" type="button">Compartilhar recibo</button>
+<button class="btn primary" id="new-sale" type="button">Nova venda</button>
+</div>
+</dialog>
+<dialog id="edit-dialog" aria-labelledby="edit-title">
+<form class="stack" id="edit-form">
+<h2 id="edit-title">Editar produto</h2>
+<label for="edit-name">Nome<input class="field" id="edit-name" maxlength="60" autocomplete="off" required></label>
+<label for="edit-price">Preço (R$)<input class="field" id="edit-price" inputmode="decimal" autocomplete="off" required></label>
+<label class="check" for="edit-track"><input id="edit-track" type="checkbox">Controlar estoque</label>
+<label for="edit-stock">Estoque atual<input class="field" id="edit-stock" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label>
+<div class="row"><button class="btn danger" id="edit-delete" type="button">Excluir</button><button class="btn" id="edit-cancel" type="button">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
+</form>
+</dialog>
+<dialog id="install-panel" popover="manual" aria-labelledby="install-title">
+<h2 id="install-title">Instalar no celular</h2>
+<button class="btn primary" id="install-now" type="button" hidden>Instalar agora</button>
+<ul>
+<li><strong>Android (Chrome):</strong> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.</li>
+<li><strong>iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”.</li>
+</ul>
+<p>Abre como app e funciona offline. Seus produtos e vendas ficam só neste aparelho.</p>
+<button class="btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
+</dialog>
+<dialog id="import-dialog" aria-labelledby="import-title">
+<form method="dialog" class="stack">
+<h2 id="import-title">Importar dados</h2>
+<p id="import-summary"></p>
+<p class="muted">O estoque dos produtos deste aparelho não muda: vendas importadas entram só no histórico.</p>
+<p id="import-empty" hidden>Nada a importar: os produtos e vendas do arquivo já estão neste aparelho ou são inválidos.</p>
+<div class="row"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" id="import-confirm" value="confirm">Importar</button></div>
+</form>
+</dialog>
+<script>
+'use strict';
+// ===== Constantes =====
+const APP_NAME = 'nano-pdv';
+const KEY = `${APP_NAME}:data`;
+const CART_KEY = `${APP_NAME}:cart`;
+const VERSION = 1;
+const MAX_PRODUCTS = 300;
+const HISTORY_DAYS = 90;
+const MAX_CENTS = 100_000_000; // R$ 1 milhão por preço ou venda
+const MAX_STOCK = 1_000_000;
+const SEARCH_FROM = 12;
+const PAYMENTS = { dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito' };
+const NOTES = [500, 1000, 2000, 5000, 10000, 20000];
+const EXPORT_FORMAT = 1;
+const MAX_IMPORT_BYTES = 3_000_000;
+const UNDO_KEY = `${APP_NAME}:undo`;
+const BACKUP_KEY = `${KEY}:backup`;
+const $ = (id) => document.getElementById(id);
+
+// ===== Estado =====
+// products: [{id, name, priceCents, stock|null, createdAt}]; stock null = sem controle.
+// sales: [{id, at, items:[{productId, name, priceCents, qty}], totalCents, payment, receivedCents?, changeCents?, canceledAt?}]
+// Itens guardam nome e preço da hora da venda; mudar ou excluir o produto não altera vendas antigas.
+let backupNotice = false;
+let pendingImport = null;
+let state = loadState();
+let cart = loadCart();          // Map productId → quantidade; a venda em andamento sobrevive a recarregar.
+let currentDay = dayKey(Date.now());
+let selectedDay = null;         // null = hoje
+let editingId = null;
+let lastSale = null;
+
+// ===== Persistência =====
+// Dados que esta versão não sabe ler são copiados para BACKUP_KEY antes de qualquer gravação.
+// Ao mudar o formato salvo, suba VERSION e leia a versão anterior em vez de descartá-la.
+function emptyState() { return { products: [], sales: [] }; }
+function loadState() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw === null) return emptyState();
+    const parsed = JSON.parse(raw);
+    if (isSupported(parsed)) return cleanState(parsed.products, parsed.sales);
+  } catch { if (raw === null) return emptyState(); }
+  backupRaw(raw);
+  return emptyState();
+}
+function backupRaw(raw) {
+  try { if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw); backupNotice = true; }
+  catch { /* Sem armazenamento não há como preservar; o aviso de armazenamento cobre o caso ao salvar. */ }
+}
+function isSupported(data) { return data?.version === VERSION && Array.isArray(data.products) && Array.isArray(data.sales); }
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...state })); $('storage-warning').hidden = true; }
+  catch { $('storage-warning').hidden = false; }
+}
+function loadCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
+    return new Map(Array.isArray(saved) ? saved.filter(([id, qty]) => typeof id === 'string' && Number.isInteger(qty) && qty > 0) : []);
+  } catch { return new Map(); }
+}
+function saveCart() {
+  try { localStorage.setItem(CART_KEY, JSON.stringify([...cart])); } catch { /* O carrinho é só conveniência. */ }
+}
+
+// ===== Dinheiro =====
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+function money(cents) { return brl.format(cents / 100); }
+// Aceita "12", "12,5", "12,50", "1.234,56" e "12.50"; devolve centavos inteiros ou null.
+function parseMoney(text) {
+  let s = String(text).replace(/R\$|\s/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  const cents = Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0'));
+  return cents <= MAX_CENTS ? cents : null;
+}
+function centsToInput(cents) { return (cents / 100).toFixed(2).replace('.', ','); }
+
+// ===== Domínio =====
+const isCents = (n) => Number.isInteger(n) && n >= 0 && n <= MAX_CENTS;
+const validStock = (s) => s === null || (Number.isInteger(s) && s >= 0 && s <= MAX_STOCK);
+const validName = (n) => typeof n === 'string' && n.trim().length > 0 && n.length <= 60;
+function validProduct(p) { return p && typeof p.id === 'string' && validName(p.name) && isCents(p.priceCents) && validStock(p.stock) && Number.isFinite(p.createdAt); }
+function validItem(i) { return i && typeof i.productId === 'string' && validName(i.name) && isCents(i.priceCents) && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= MAX_STOCK; }
+function validSale(s) {
+  if (!s || typeof s.id !== 'string' || !Number.isFinite(s.at) || !Array.isArray(s.items) || !s.items.length || !s.items.every(validItem)) return false;
+  if (!(s.payment in PAYMENTS) || s.totalCents !== s.items.reduce((sum, i) => sum + i.priceCents * i.qty, 0) || !isCents(s.totalCents)) return false;
+  if (s.payment === 'dinheiro' && (!isCents(s.receivedCents) || s.changeCents !== s.receivedCents - s.totalCents || s.changeCents < 0)) return false;
+  return s.canceledAt === undefined || Number.isFinite(s.canceledAt);
+}
+function dayKey(at) { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function historyCutoff() { const d = new Date(Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (HISTORY_DAYS - 1)); return d.getTime(); }
+// Normaliza tudo o que entra (armazenamento, importação, alterações): descarta o inválido,
+// ids repetidos e vendas fora da janela de histórico.
+function cleanState(products, sales) {
+  const seen = new Set();
+  const cleanProducts = products.filter((p) => validProduct(p) && !seen.has(p.id) && seen.add(p.id)).slice(0, MAX_PRODUCTS)
+    .map(({ id, name, priceCents, stock, createdAt }) => ({ id, name: name.trim(), priceCents, stock, createdAt }));
+  const cutoff = historyCutoff();
+  const cleanSales = sales.filter((s) => validSale(s) && s.at >= cutoff && !seen.has(s.id) && seen.add(s.id))
+    .sort((a, b) => a.at - b.at)
+    .map((s) => ({
+      id: s.id, at: s.at, payment: s.payment, totalCents: s.totalCents,
+      items: s.items.map(({ productId, name, priceCents, qty }) => ({ productId, name: name.trim(), priceCents, qty })),
+      ...(s.payment === 'dinheiro' ? { receivedCents: s.receivedCents, changeCents: s.changeCents } : {}),
+      ...(s.canceledAt !== undefined ? { canceledAt: s.canceledAt } : {}),
+    }));
+  return { products: cleanProducts, sales: cleanSales };
+}
+// Toda alteração passa por aqui: normaliza, invalida o desfazer da importação, salva e redesenha.
+function commit() {
+  state = cleanState(state.products, state.sales);
+  for (const id of cart.keys()) if (!findProduct(id)) cart.delete(id);
+  clearImportUndo(); persist(); saveCart(); render();
+}
+function findProduct(id) { return state.products.find((p) => p.id === id); }
+function addProduct(name, priceCents, stock) {
+  if (state.products.length >= MAX_PRODUCTS) return false;
+  state.products.push({ id: crypto.randomUUID(), name: name.trim(), priceCents, stock, createdAt: Date.now() });
+  commit();
+  return true;
+}
+function updateProduct(id, changes) { Object.assign(findProduct(id), changes); commit(); }
+function removeProduct(id) { state.products = state.products.filter((p) => p.id !== id); commit(); }
+// Carrinho: nunca passa do estoque de um produto controlado.
+function canAdd(product) { return product.stock === null || (cart.get(product.id) ?? 0) < product.stock; }
+function changeQty(id, delta) {
+  const product = findProduct(id);
+  if (!product || (delta > 0 && !canAdd(product))) return;
+  const qty = (cart.get(id) ?? 0) + delta;
+  if (qty > 0) cart.set(id, qty); else cart.delete(id);
+  saveCart(); render();
+}
+function clearCart() { cart.clear(); saveCart(); render(); }
+function cartItems() {
+  return [...cart].map(([id, qty]) => ({ product: findProduct(id), qty })).filter((i) => i.product);
+}
+function cartTotal() { return cartItems().reduce((sum, i) => sum + i.product.priceCents * i.qty, 0); }
+// Grava a venda e baixa o estoque juntos; devolve a venda ou uma mensagem de erro.
+function finalizeSale(payment, receivedCents) {
+  const items = cartItems();
+  if (!items.length) return 'O carrinho está vazio.';
+  const short = items.find((i) => i.product.stock !== null && i.qty > i.product.stock);
+  if (short) return `Estoque insuficiente de ${short.product.name}.`;
+  const totalCents = items.reduce((sum, i) => sum + i.product.priceCents * i.qty, 0);
+  if (totalCents > MAX_CENTS) return 'Total acima do limite do app.';
+  const sale = { id: crypto.randomUUID(), at: Date.now(), payment, totalCents,
+    items: items.map(({ product, qty }) => ({ productId: product.id, name: product.name, priceCents: product.priceCents, qty })) };
+  if (payment === 'dinheiro') {
+    if (receivedCents === null || receivedCents < totalCents) return 'O valor recebido é menor que o total.';
+    Object.assign(sale, { receivedCents, changeCents: receivedCents - totalCents });
+  }
+  for (const { product, qty } of items) if (product.stock !== null) product.stock -= qty;
+  state.sales.push(sale);
+  cart.clear();
+  commit();
+  return sale;
+}
+// Cancelar devolve ao estoque os produtos que ainda existem e têm estoque controlado.
+function cancelSale(id) {
+  const sale = state.sales.find((s) => s.id === id);
+  if (!sale || sale.canceledAt !== undefined) return;
+  sale.canceledAt = Date.now();
+  for (const item of sale.items) {
+    const product = findProduct(item.productId);
+    if (product && product.stock !== null) product.stock = Math.min(MAX_STOCK, product.stock + item.qty);
+  }
+  commit();
+}
+function salesOn(key) { return state.sales.filter((s) => dayKey(s.at) === key); }
+function dayStats(key) {
+  const active = salesOn(key).filter((s) => s.canceledAt === undefined);
+  const total = active.reduce((sum, s) => sum + s.totalCents, 0);
+  const byPayment = Object.fromEntries(Object.keys(PAYMENTS).map((p) => [p, 0]));
+  for (const s of active) byPayment[s.payment] += s.totalCents;
+  return { total, count: active.length, average: active.length ? Math.round(total / active.length) : 0, byPayment };
+}
+// Sugestões de valor recebido: o exato e as próximas somas redondas em notas.
+function quickAmounts(total) {
+  const options = new Set([total]);
+  for (const note of NOTES) options.add(Math.ceil(total / note) * note || note);
+  return [...options].filter((v) => v >= total && v <= MAX_CENTS).sort((a, b) => a - b).slice(0, 4);
+}
+
+// ===== Textos para compartilhar =====
+const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const dateFmt = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+const dayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+function receiptText(sale) {
+  const lines = [`Recibo · ${dateFmt.format(sale.at)}`, ''];
+  for (const i of sale.items) lines.push(`${i.qty} × ${i.name} — ${money(i.priceCents * i.qty)}`);
+  lines.push('', `Total: ${money(sale.totalCents)}`, `Pagamento: ${PAYMENTS[sale.payment]}`);
+  if (sale.payment === 'dinheiro') lines.push(`Recebido: ${money(sale.receivedCents)}`, `Troco: ${money(sale.changeCents)}`);
+  return lines.join('\n');
+}
+function closingText(key) {
+  const stats = dayStats(key), canceled = salesOn(key).filter((s) => s.canceledAt !== undefined).length;
+  const [y, m, d] = key.split('-');
+  const lines = [`Fechamento de caixa · ${d}/${m}/${y}`, '', `Total: ${money(stats.total)}`, `Vendas: ${stats.count}`, `Ticket médio: ${money(stats.average)}`, ''];
+  for (const [p, label] of Object.entries(PAYMENTS)) lines.push(`${label}: ${money(stats.byPayment[p])}`);
+  if (canceled) lines.push('', `Canceladas: ${canceled}`);
+  return lines.join('\n');
+}
+// Compartilhamento do sistema quando há; senão, copia para a área de transferência.
+async function shareText(text, title, show) {
+  if (navigator.share) {
+    try { await navigator.share({ title, text }); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); show('Texto copiado.'); }
+  catch { show('Não foi possível compartilhar neste navegador.'); }
+}
+
+// ===== Interface =====
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function button(text, onClick, className = 'btn', label) {
+  const b = el('button', className, text);
+  b.type = 'button';
+  if (label) b.setAttribute('aria-label', label);
+  b.addEventListener('click', onClick);
+  return b;
+}
+function stockText(p) { return p.stock === null ? 'Sem controle de estoque' : p.stock === 0 ? 'Esgotado' : `Estoque: ${p.stock}`; }
+function render() { renderSell(); renderProducts(); renderCash(); }
+function renderSell() {
+  const has = state.products.length > 0;
+  $('sell-empty').hidden = has;
+  $('search').hidden = state.products.length <= SEARCH_FROM;
+  const term = $('search').hidden ? '' : $('search').value.trim().toLocaleLowerCase('pt-BR');
+  const tiles = state.products.filter((p) => p.name.toLocaleLowerCase('pt-BR').includes(term)).map((p) => {
+    const tile = button('', () => changeQty(p.id, 1), 'prod', `Adicionar ${p.name}, ${money(p.priceCents)}. ${stockText(p)}`);
+    tile.append(el('strong', '', p.name), el('span', 'money', money(p.priceCents)), el('small', '', p.stock === null ? '' : stockText(p)));
+    tile.disabled = !canAdd(p);
+    if (cart.has(p.id)) tile.dataset.inCart = '';
+    return tile;
+  });
+  $('product-grid').replaceChildren(...tiles);
+  const items = cartItems().map(({ product, qty }) => {
+    const li = el('li');
+    const info = el('span', 'grow');
+    info.append(el('strong', '', product.name), el('br'), el('small', 'money', `${money(product.priceCents)} × ${qty} = ${money(product.priceCents * qty)}`));
+    const controls = el('div', 'qty');
+    const minus = button('−', () => changeQty(product.id, -1), '', `Tirar um ${product.name}`);
+    const plus = button('+', () => changeQty(product.id, 1), '', `Mais um ${product.name}`);
+    plus.disabled = !canAdd(product);
+    controls.append(minus, el('output', '', String(qty)), plus);
+    li.append(info, controls);
+    return li;
+  });
+  $('cart').replaceChildren(...items);
+  if (!items.length) $('cart').textContent = 'Toque nos produtos para adicionar.';
+  $('clear-cart').hidden = !items.length;
+  $('charge').disabled = !items.length;
+  $('charge').textContent = `Cobrar ${money(cartTotal())}`;
+}
+function renderProducts() {
+  const items = state.products.map((p) => {
+    const li = el('li');
+    const info = el('span', 'grow');
+    info.append(el('strong', '', p.name), el('br'), el('small', p.stock === 0 ? 'error' : '', `${money(p.priceCents)} · ${stockText(p)}`));
+    li.append(info, button('Editar', () => openEdit(p.id), 'btn', `Editar ${p.name}`));
+    return li;
+  });
+  $('product-list').replaceChildren(...items);
+  if (!items.length) $('product-list').textContent = 'Nenhum produto cadastrado.';
+}
+function renderCash() {
+  const today = dayKey(Date.now());
+  const days = [...new Set([today, ...state.sales.map((s) => dayKey(s.at))])].sort().reverse();
+  const key = days.includes(selectedDay) ? selectedDay : today;
+  $('day').replaceChildren(...days.map((d) => {
+    const option = el('option', '', d === today ? 'Hoje' : dayFmt.format(new Date(`${d}T12:00:00`)));
+    option.value = d; option.selected = d === key;
+    return option;
+  }));
+  const stats = dayStats(key);
+  $('stat-total').textContent = money(stats.total);
+  $('stat-count').textContent = String(stats.count);
+  $('stat-avg').textContent = money(stats.average);
+  $('by-payment').replaceChildren(...Object.entries(PAYMENTS).map(([p, label]) => {
+    const li = el('li'); li.append(el('span', '', label), el('span', 'money', money(stats.byPayment[p]))); return li;
+  }));
+  const sales = salesOn(key).slice().reverse().map((s) => {
+    const li = el('li');
+    const canceled = s.canceledAt !== undefined;
+    const info = el('span', `grow${canceled ? ' canceled' : ''}`);
+    info.append(el('strong', 'money', `${timeFmt.format(s.at)} · ${money(s.totalCents)}`), el('small', '', ` · ${PAYMENTS[s.payment]}`), el('br'),
+      el('small', '', s.items.map((i) => `${i.qty}× ${i.name}`).join(', ')));
+    li.append(info, canceled ? el('small', 'error', 'Cancelada')
+      : button('Cancelar', () => { if (confirm(`Cancelar a venda de ${money(s.totalCents)} das ${timeFmt.format(s.at)}? Os itens voltam ao estoque.`)) cancelSale(s.id); }, 'btn danger', `Cancelar venda das ${timeFmt.format(s.at)}`));
+    return li;
+  });
+  $('sales').replaceChildren(...sales);
+  if (!sales.length) $('sales').textContent = 'Nenhuma venda neste dia.';
+}
+function showTab(name) {
+  for (const tab of ['sell', 'products', 'cash']) {
+    $(`tab-${tab}`).setAttribute('aria-selected', String(tab === name));
+    $(`panel-${tab}`).hidden = tab !== name;
+  }
+}
+// ===== Cobrança =====
+function selectedPayment() { return document.querySelector('input[name="payment"]:checked')?.value ?? 'dinheiro'; }
+function updateChange() {
+  const total = cartTotal(), cash = selectedPayment() === 'dinheiro';
+  $('cash-box').hidden = !cash;
+  const received = parseMoney($('received').value);
+  $('change').textContent = !cash || $('received').value.trim() === '' ? ''
+    : received === null ? 'Valor inválido.'
+    : received < total ? `Falta ${money(total - received)}` : `Troco: ${money(received - total)}`;
+  $('pay-confirm').disabled = cash && (received === null || received < total);
+}
+function openPay() {
+  const total = cartTotal();
+  if (!total && !cartItems().length) return;
+  $('pay-total').textContent = money(total);
+  $('received').value = '';
+  $('quick-cash').replaceChildren(...quickAmounts(total).map((v) =>
+    button(v === total ? 'Exato' : money(v), () => { $('received').value = centsToInput(v); updateChange(); }, 'btn', `Recebido ${money(v)}`)));
+  $('sell-message').textContent = '';
+  updateChange();
+  $('pay-dialog').showModal();
+}
+function confirmPay() {
+  const result = finalizeSale(selectedPayment(), parseMoney($('received').value));
+  $('pay-dialog').close();
+  if (typeof result === 'string') { $('sell-message').textContent = result; return; }
+  lastSale = result;
+  $('done-total').textContent = money(result.totalCents);
+  $('done-change').textContent = result.payment === 'dinheiro' ? `Troco: ${money(result.changeCents)}` : PAYMENTS[result.payment];
+  $('done-dialog').showModal();
+}
+// ===== Produtos: edição =====
+function openEdit(id) {
+  const p = findProduct(id);
+  if (!p) return;
+  editingId = id;
+  $('edit-name').value = p.name;
+  $('edit-price').value = centsToInput(p.priceCents);
+  $('edit-track').checked = p.stock !== null;
+  $('edit-stock').value = p.stock ?? 0;
+  $('edit-stock').disabled = p.stock === null;
+  $('edit-dialog').showModal();
+}
+function saveEdit() {
+  const name = $('edit-name'), price = $('edit-price'), stockInput = $('edit-stock');
+  const priceCents = parseMoney(price.value);
+  if (!validName(name.value)) { name.setCustomValidity('Informe o nome.'); name.reportValidity(); return; }
+  if (priceCents === null) { price.setCustomValidity('Use um valor como 12,50.'); price.reportValidity(); return; }
+  const stock = $('edit-track').checked ? Number(stockInput.value) : null;
+  if (!validStock(stock)) { stockInput.setCustomValidity('Use um número inteiro de 0 a 1.000.000.'); stockInput.reportValidity(); return; }
+  updateProduct(editingId, { name: name.value.trim(), priceCents, stock });
+  $('edit-dialog').close();
+}
+function bindEvents() {
+  for (const tab of ['sell', 'products', 'cash']) $(`tab-${tab}`).addEventListener('click', () => showTab(tab));
+  $('search').addEventListener('input', renderSell);
+  $('clear-cart').addEventListener('click', () => { if (confirm('Limpar a venda atual?')) clearCart(); });
+  $('charge').addEventListener('click', openPay);
+  $('pay-options').addEventListener('change', updateChange);
+  $('received').addEventListener('input', updateChange);
+  $('pay-cancel').addEventListener('click', () => $('pay-dialog').close());
+  $('pay-confirm').addEventListener('click', confirmPay);
+  $('share-receipt').addEventListener('click', () => { if (lastSale) shareText(receiptText(lastSale), 'Recibo', (m) => { $('done-change').textContent = m; }); });
+  $('new-sale').addEventListener('click', () => $('done-dialog').close());
+  $('product-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = $('product-name'), price = $('product-price'), stockInput = $('product-stock');
+    const priceCents = parseMoney(price.value);
+    if (priceCents === null) { price.setCustomValidity('Use um valor como 12,50.'); price.reportValidity(); return; }
+    const stock = stockInput.value.trim() === '' ? null : Number(stockInput.value);
+    if (!validStock(stock)) { stockInput.setCustomValidity('Use um número inteiro de 0 a 1.000.000.'); stockInput.reportValidity(); return; }
+    if (!addProduct(name.value, priceCents, stock)) { name.setCustomValidity(`Limite de ${MAX_PRODUCTS} produtos.`); name.reportValidity(); return; }
+    name.value = ''; price.value = ''; stockInput.value = '';
+    name.focus();
+  });
+  for (const id of ['product-name', 'product-price', 'product-stock', 'edit-name', 'edit-price', 'edit-stock']) $(id).addEventListener('input', (e) => e.target.setCustomValidity(''));
+  $('edit-track').addEventListener('change', () => { $('edit-stock').disabled = !$('edit-track').checked; });
+  $('edit-form').addEventListener('submit', (event) => { event.preventDefault(); saveEdit(); });
+  $('edit-cancel').addEventListener('click', () => $('edit-dialog').close());
+  $('edit-delete').addEventListener('click', () => {
+    const p = findProduct(editingId);
+    if (p && confirm(`Excluir ${p.name}? As vendas já feitas continuam no histórico.`)) { removeProduct(p.id); $('edit-dialog').close(); }
+  });
+  $('day').addEventListener('change', () => { selectedDay = $('day').value; renderCash(); });
+  $('share-closing').addEventListener('click', () => shareText(closingText($('day').value), 'Fechamento de caixa', setDataMessage));
+}
+// ===== Virada do dia =====
+// O timer pode ser suspenso em segundo plano; foco e visibilidade cobrem o retorno.
+function checkDayChange() {
+  const today = dayKey(Date.now());
+  if (today === currentDay) return;
+  currentDay = today;
+  selectedDay = null;
+  state = cleanState(state.products, state.sales);
+  persist(); render();
+}
+function scheduleMidnight() {
+  const next = new Date(Date.now()); next.setHours(24, 0, 1, 0);
+  setTimeout(() => { checkDayChange(); scheduleMidnight(); }, next.getTime() - Date.now());
+}
+function bindDayChange() {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayChange(); });
+  window.addEventListener('focus', checkDayChange);
+  scheduleMidnight();
+}
+
+// ===== Dados: exportar e importar =====
+function setDataMessage(message) { $('data-message').textContent = message; }
+function hasImportUndo() { try { return localStorage.getItem(UNDO_KEY) !== null; } catch { return false; } }
+// Qualquer alteração do usuário invalida o desfazer, para a restauração nunca apagar dado novo.
+function clearImportUndo() {
+  try { localStorage.removeItem(UNDO_KEY); } catch { /* Sem armazenamento não há chave para apagar. */ }
+  $('undo-import').hidden = true;
+}
+async function exportData() {
+  const date = new Date(Date.now()), pad = (n) => String(n).padStart(2, '0');
+  const name = `${APP_NAME}-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`;
+  const payload = { app: APP_NAME, format: EXPORT_FORMAT, exportedAt: date.toISOString(), data: { version: VERSION, ...state } };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); setDataMessage('Arquivo exportado.'); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setDataMessage(`Arquivo ${name} salvo.`);
+}
+async function readImportFile(file) {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('Arquivo grande demais (máximo de 3 MB).');
+  let payload;
+  try { payload = JSON.parse(await file.text()); } catch { throw new Error('O arquivo não é um backup válido (JSON inválido).'); }
+  if (!payload || typeof payload !== 'object') throw new Error(`O arquivo não é um backup do ${APP_NAME}.`);
+  if (payload.app !== APP_NAME) throw new Error(typeof payload.app === 'string' ? `Este arquivo é do ${payload.app}, não do ${APP_NAME}.` : `O arquivo não é um backup do ${APP_NAME}.`);
+  if (payload.format !== EXPORT_FORMAT || !isSupported(payload.data)) throw new Error('Este backup foi feito por outra versão do app e não pode ser importado aqui.');
+  return payload.data;
+}
+// Calcula a mesclagem sem gravar nada; a prévia mostra o resultado antes da confirmação.
+// Produtos e vendas são identificados pelo id: o que já existe aqui (estoque incluído) fica como está.
+function planImport(data) {
+  const ids = new Set([...state.products, ...state.sales].map((x) => x.id));
+  const freshProducts = data.products.filter((p) => validProduct(p) && !ids.has(p.id));
+  const freshSales = data.sales.filter((s) => validSale(s) && !ids.has(s.id));
+  const next = cleanState([...state.products, ...freshProducts], [...state.sales, ...freshSales]);
+  const addedProducts = next.products.length - state.products.length;
+  const addedSales = next.sales.length - state.sales.length;
+  const total = data.products.length + data.sales.length;
+  const existing = [...data.products, ...data.sales].filter((x) => ids.has(x?.id)).length;
+  return { next, total, addedProducts, addedSales, existing, ignored: Math.max(0, total - addedProducts - addedSales - existing) };
+}
+function showImportPreview(plan) {
+  const parts = [`Itens no arquivo: ${plan.total}`, `Produtos novos: ${plan.addedProducts}`, `Vendas novas: ${plan.addedSales}`, `Já existentes: ${plan.existing}`];
+  if (plan.ignored) parts.push(`Ignorados (inválidos, além do limite ou com mais de ${HISTORY_DAYS} dias): ${plan.ignored}`);
+  const any = plan.addedProducts + plan.addedSales > 0;
+  $('import-summary').textContent = parts.join(' · ');
+  $('import-empty').hidden = any;
+  $('import-confirm').hidden = !any;
+  $('import-dialog').returnValue = '';
+  $('import-dialog').showModal();
+}
+function applyImport(plan) {
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify({ version: VERSION, ...state })); }
+  catch { setDataMessage('Não foi possível preparar o desfazer; a importação foi cancelada.'); return; }
+  state = plan.next;
+  persist(); render();
+  $('undo-import').hidden = false;
+  setDataMessage(`Importação concluída: ${plan.addedProducts} produto(s) e ${plan.addedSales} venda(s) novos.`);
+}
+function undoImport() {
+  let previous = null;
+  try { previous = JSON.parse(localStorage.getItem(UNDO_KEY)); } catch { previous = null; }
+  if (!isSupported(previous)) { clearImportUndo(); setDataMessage('Não há importação para desfazer.'); return; }
+  state = cleanState(previous.products, previous.sales);
+  persist(); clearImportUndo(); render();
+  setDataMessage('Importação desfeita.');
+}
+function bindDataEvents() {
+  $('export-data').addEventListener('click', () => { exportData().catch((error) => setDataMessage(`Falha ao exportar: ${error.message}`)); });
+  $('import-data').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    try { pendingImport = planImport(await readImportFile(file)); setDataMessage(''); showImportPreview(pendingImport); }
+    catch (error) { setDataMessage(error.message); }
+  });
+  $('import-dialog').addEventListener('close', () => {
+    if ($('import-dialog').returnValue === 'confirm' && pendingImport) applyImport(pendingImport);
+    pendingImport = null;
+  });
+  $('undo-import').addEventListener('click', undoImport);
+  $('undo-import').hidden = !hasImportUndo();
+  $('backup-warning').hidden = !backupNotice;
+}
+
+// ===== Instalação e offline =====
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Service Worker indisponível:', error));
+}
+function initInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !('popover' in HTMLElement.prototype)) return;
+  const panel = $('install-panel'), now = $('install-now');
+  let deferred = null;
+  $('install-open').hidden = false;
+  window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); deferred = event; now.hidden = false; });
+  now.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt(); await deferred.userChoice;
+    deferred = null; now.hidden = true; panel.hidePopover();
+  });
+  window.addEventListener('appinstalled', () => { $('install-open').hidden = true; panel.hidePopover(); });
+}
+
+// ===== Init =====
+for (const id of cart.keys()) if (!findProduct(id)) cart.delete(id);
+render(); bindEvents(); bindDayChange(); bindDataEvents(); registerServiceWorker(); initInstall();
+</script>
+</body>
+</html>
