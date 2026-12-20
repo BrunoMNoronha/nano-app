@@ -28,9 +28,9 @@ No momento o repositório contém os seguintes apps:
 
 `index.html` — Página inicial com acesso aos apps, botão de instalação no celular e download do HTML de cada app.
 
-`nano-water.html` — Registro de hidratação diária com meta configurável. Botões rápidos (200/300/500 ml) ou valor livre, anel de progresso do dia, desfazer o último registro e barras dos últimos 7 dias; o histórico dos últimos 30 dias (incluindo hoje) fica salvo localmente, com virada automática pela data local e aviso se o armazenamento falhar.
+`nano-water.html` — Registro de hidratação diária com meta configurável. Botões rápidos (200/300/500 ml) ou valor livre, anel de progresso do dia, desfazer o último registro e barras dos últimos 7 dias; o histórico dos últimos 30 dias (incluindo hoje) fica salvo localmente, com virada automática pela data local e aviso se o armazenamento falhar. Em ⚙ → Dados é possível exportar um backup JSON e importá-lo em outro aparelho (mescla sem duplicar, respeitando a janela de 30 dias, com prévia e opção de desfazer).
 
-`nano-weight.html` — Registro de pesagens por Bluetooth Low Energy quando a balança expõe o serviço padrão, com entrada manual, histórico local e diagnóstico de pacotes para outros serviços BLE. A compatibilidade Bluetooth depende do navegador e do protocolo da balança.
+`nano-weight.html` — Registro de pesagens por Bluetooth Low Energy quando a balança expõe o serviço padrão, com entrada manual, histórico local e diagnóstico de pacotes para outros serviços BLE. A compatibilidade Bluetooth depende do navegador e do protocolo da balança. Na seção Dados é possível exportar um backup JSON e importá-lo em outro aparelho (mescla sem duplicar, limite de 1000 pesagens, com prévia e opção de desfazer).
 
 Outros apps estão planejados — veja a seção [Roadmap](#roadmap).
 
@@ -59,7 +59,7 @@ python3 -m http.server 8000
 
 ### Instalar e usar offline
 
-Servido por `https://` (GitHub Pages, Vercel) ou por `http://localhost`, cada página oferece o botão **Instalar app**, que abre um painel com o botão nativo de instalação, quando o navegador o permite, e as instruções para Android (Chrome) e iPhone (Safari). O `sw.js` guarda as páginas em cache e permite abrir os apps sem conexão. Aberto direto do disco (`file://`) não há instalação nem Service Worker, mas os apps continuam funcionando. **Ao publicar uma nova versão, suba `CACHE_VERSION` em `sw.js`** para renovar o cache offline. Na página inicial, o link **Baixar HTML** salva o arquivo de cada app; os seus dados ficam no `localStorage` do navegador e não vão no download.
+Servido por `https://` (GitHub Pages, Vercel) ou por `http://localhost`, cada página oferece o botão **Instalar app**, que abre um painel com o botão nativo de instalação, quando o navegador o permite, e as instruções para Android (Chrome) e iPhone (Safari). O `sw.js` guarda as páginas em cache e permite abrir os apps sem conexão. Aberto direto do disco (`file://`) não há instalação nem Service Worker, mas os apps continuam funcionando. **Ao publicar uma nova versão, suba `CACHE_VERSION` em `sw.js`** para renovar o cache offline. Na página inicial, o link **Baixar HTML** salva o arquivo de cada app; os seus dados ficam no `localStorage` do navegador e não vão no download. Para levar os dados, use **Exportar** / **Importar** dentro de cada app. Se uma versão do app encontrar dados salvos que não consegue ler, ela guarda uma cópia bruta em `<chave>:backup` no `localStorage` em vez de apagá-los.
 
 ## Estrutura do repositório
 
