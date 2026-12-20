@@ -32,6 +32,8 @@ No momento o repositório contém os seguintes apps:
 
 `nano-weight.html` — Registro de pesagens por Bluetooth Low Energy quando a balança expõe o serviço padrão, com entrada manual, histórico local e diagnóstico de pacotes para outros serviços BLE. A compatibilidade Bluetooth depende do navegador e do protocolo da balança. Na seção Dados é possível exportar um backup JSON e importá-lo em outro aparelho (mescla sem duplicar, limite de 1000 pesagens, com prévia e opção de desfazer).
 
+`nano-meds.html` — Controle de remédios com marcação das doses do dia. Cadastre nome, dosagem e doses por dia; cada remédio vira uma fileira de cápsulas que você toca ao tomar a dose e que zeram na virada do dia, com resumo dos últimos 7 dias e histórico de 30 dias salvo localmente. Em Dados é possível exportar um backup JSON e importá-lo em outro aparelho (mescla sem duplicar, com prévia e opção de desfazer). O app só registra o que você marca e não substitui a orientação de quem prescreveu.
+
 Outros apps estão planejados — veja a seção [Roadmap](#roadmap).
 
 ## Como usar
@@ -70,7 +72,8 @@ nano-app/
 ├── index.html                # Página inicial (acesso, instalação, download)
 ├── nano-water.html           # Hidratação diária e histórico
 ├── nano-weight.html          # Pesagens e diagnóstico BLE
-├── manifest*.webmanifest     # Manifests (index, water, weight)
+├── nano-meds.html            # Remédios e doses do dia
+├── manifest*.webmanifest     # Manifests (index, water, weight, meds)
 ├── sw.js                     # Service Worker (cache offline)
 ├── icons/                    # Ícones PNG dos apps
 └── README.md
@@ -112,7 +115,7 @@ Para ajustes em apps existentes (correções, melhorias de UX, otimizações), o
 
 A lista abaixo são ideias planejadas, sem ordem fixa nem compromisso de prazo. Servem mais para indicar a direção e convidar contribuições do que para prometer entregas.
 
-`nano-meds` — planejado: gestão de remédios com marcação de doses diárias (cadastro de nome, dosagem e frequência, cápsulas que resetam na virada do dia e histórico local). `nano-water` — pronto (meta, registros, desfazer e histórico local). `nano-weight` — pronto para testes com balança real. `nano-mood` — diário de humor em uma nota rápida por dia, com visualização semanal. `nano-habits` — checklist de hábitos diários com streak. `nano-budget` — registro de gastos pessoais ultraleve. `nano-timer` — pomodoro minimalista sem distração visual. Sugestões de novos apps são bem-vindas via Issues.
+`nano-meds` — pronto (cadastro de nome, dosagem e doses por dia, cápsulas que zeram na virada do dia e histórico local). `nano-water` — pronto (meta, registros, desfazer e histórico local). `nano-weight` — pronto para testes com balança real. `nano-mood` — diário de humor em uma nota rápida por dia, com visualização semanal. `nano-habits` — checklist de hábitos diários com streak. `nano-budget` — registro de gastos pessoais ultraleve. `nano-timer` — pomodoro minimalista sem distração visual. Sugestões de novos apps são bem-vindas via Issues.
 
 ## Licença
 

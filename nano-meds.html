@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Gestão de remédios com marcação de doses diárias. Offline, sem conta.">
+<meta name="theme-color" content="#fbf2f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18181d" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/meds-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-meds.png">
+<link rel="manifest" href="./manifest-meds.webmanifest">
+<title>nano-meds · Remédios</title>
+<style>
+/* ===== Tokens ===== */
+:root {
+  color-scheme: light dark;
+  --bg: #fbf2f5; --card: #ffffff; --ink: #241621; --muted: #4b4a53; --line: #efcfdb;
+  --accent: #b4235a; --on: #ffffff; --soft: #f4dee6; --danger: #a33434;
+  --radius: 18px; --tap: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18181d; --card: #262228; --ink: #fdf8fa; --muted: #d5bec7; --line: #463740;
+    --accent: #dd9cb5; --on: #201e23; --soft: #3f323b; --danger: #ffaaa7;
+  }
+}
+/* ===== Base ===== */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* ===== Layout ===== */
+.app { max-width: 560px; min-height: 100dvh; margin: auto; padding: 20px 16px calc(24px + env(safe-area-inset-bottom)); display: grid; align-content: start; gap: 16px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { font-size: 1.45rem; margin: 0; }
+h2 { font-size: 1.06rem; margin: 0 0 12px; }
+p { margin: 0 0 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.stack { display: grid; gap: 10px; }
+/* ===== Componentes ===== */
+.btn { min-height: var(--tap); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 650; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.field { min-width: 0; width: 100%; min-height: var(--tap); border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); padding: 8px 12px; }
+label { display: grid; gap: 5px; font-weight: 600; }
+small, .muted { color: var(--muted); }
+.hero { text-align: center; padding: 24px 18px; }
+.value { display: block; font-size: clamp(2.8rem, 12vw, 4.5rem); font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 12px 0; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; }
+.list li:first-child { border: 0; }
+.mini { min-height: 44px; min-width: 44px; padding: 8px; color: var(--danger); }
+details summary { min-height: 44px; cursor: pointer; padding: 8px 0; font-weight: 650; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-grid .wide { grid-column: 1 / -1; }
+/* ===== Remédios do dia ===== */
+.meds li { display: grid; gap: 8px; justify-content: stretch; }
+.med-name { font-weight: 700; overflow-wrap: anywhere; }
+.capsules { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Cápsula: contorno quando pendente, preenchida quando tomada. */
+.capsule {
+  min-width: 64px; min-height: var(--tap); padding: 0 14px; border-radius: 999px;
+  border: 2px solid var(--accent); background: transparent; color: var(--accent);
+  font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.capsule[aria-pressed="true"] { background: var(--accent); color: var(--on); }
+.capsule:active { transform: scale(.97); }
+.times:empty { display: none; }
+.done-note { color: var(--accent); font-weight: 650; }
+/* ===== Histórico ===== */
+.week li { align-items: baseline; }
+.week .day { font-weight: 650; text-transform: capitalize; }
+.week .count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.week .detail { display: block; font-weight: 400; text-transform: none; }
+/* ===== Instalação ===== */
+.install-row { text-align: center; margin: 0; }
+.install-open { min-height: var(--tap); padding: 0 16px; border: 0; background: transparent; color: var(--accent); font-weight: 650; text-decoration: underline; }
+#install-panel { inset: auto 0 max(16px, env(safe-area-inset-bottom)) 0; margin: 0 auto; width: min(calc(100% - 32px), 480px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); padding: 18px; }
+#install-panel:popover-open { display: grid; gap: 12px; }
+#install-panel h2, #install-panel p, #install-panel ul { margin: 0; }
+#install-panel ul { padding-left: 20px; display: grid; gap: 6px; }
+/* ===== Dados ===== */
+#import-dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); width: min(calc(100% - 32px), 420px); padding: 18px; }
+#import-dialog::backdrop { background: rgb(0 0 0 / .4); }
+#data-message:empty { display: none; }
+/* ===== Estados ===== */
+[hidden] { display: none !important; }
+.error { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } .capsule:active { transform: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>nano-meds</h1></header>
+<main class="stack">
+<section class="card hero" aria-labelledby="summary-title">
+<h2 id="summary-title">Doses de hoje</h2>
+<output class="value" id="today-count">0</output>
+<p class="muted" id="today-note">Cadastre um remédio para começar</p>
+</section>
+<section class="card" aria-labelledby="meds-title" id="meds-card" hidden>
+<h2 id="meds-title">Marcar doses</h2>
+<p class="muted">Toque numa cápsula ao tomar a dose. Toque numa cápsula marcada para desfazer a última dose. Todas zeram à meia-noite.</p>
+<ul class="list meds" id="meds"></ul>
+</section>
+<section class="card" aria-labelledby="add-title">
+<h2 id="add-title">Novo remédio</h2>
+<form id="add-form" class="form-grid">
+<label class="wide" for="med-name">Nome<input class="field" id="med-name" maxlength="40" autocomplete="off" required placeholder="Ex.: Losartana"></label>
+<label for="med-dose">Dosagem<input class="field" id="med-dose" maxlength="30" autocomplete="off" placeholder="Ex.: 50 mg"></label>
+<label for="med-per-day">Doses por dia<select class="field" id="med-per-day"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<button class="btn primary wide" type="submit">Adicionar remédio</button>
+</form>
+</section>
+<section class="card" aria-labelledby="week-title"><h2 id="week-title">Últimos 7 dias</h2><ul class="list week" id="week"></ul></section>
+<details class="card" id="manage"><summary>Gerenciar remédios</summary>
+<p class="muted">Excluir um remédio apaga também as doses marcadas dele.</p>
+<ul class="list" id="manage-list"></ul>
+</details>
+<details class="card" id="data"><summary>Dados</summary>
+<div class="stack">
+<p class="muted">Salve uma cópia para trocar de aparelho ou recuperar seus remédios e doses. O arquivo não é protegido: guarde-o com cuidado.</p>
+<button class="btn" id="export-data" type="button">Exportar</button>
+<button class="btn" id="import-data" type="button">Importar</button>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<button class="btn" id="undo-import" type="button" hidden>Desfazer última importação</button>
+<p id="data-message" role="status"></p>
+</div></details>
+<p id="storage-warning" class="error" role="status" hidden>Armazenamento indisponível. As doses desta sessão podem se perder ao recarregar.</p>
+<p id="backup-warning" class="error" role="status" hidden>Os dados salvos anteriormente não puderam ser lidos por esta versão do app. Uma cópia de segurança foi mantida neste aparelho.</p>
+<p class="muted"><small>Este app só registra o que você marca. Ele não substitui a orientação de quem prescreveu o remédio.</small></p>
+</main>
+<p class="install-row"><button class="install-open" id="install-open" type="button" popovertarget="install-panel" hidden>Instalar app</button></p>
+</div>
+<dialog id="install-panel" popover="manual" aria-labelledby="install-title">
+<h2 id="install-title">Instalar no celular</h2>
+<button class="btn primary" id="install-now" type="button" hidden>Instalar agora</button>
+<ul>
+<li><strong>Android (Chrome):</strong> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.</li>
+<li><strong>iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”.</li>
+</ul>
+<p>Abre como app e funciona offline. Seus registros ficam só neste aparelho.</p>
+<button class="btn" type="button" popovertarget="install-panel" popovertargetaction="hide">Fechar</button>
+</dialog>
+<dialog id="import-dialog" aria-labelledby="import-title">
+<form method="dialog" class="stack">
+<h2 id="import-title">Importar dados</h2>
+<p id="import-summary"></p>
+<p id="import-empty" hidden>Nada a importar: os remédios e doses do arquivo já estão neste aparelho ou são inválidos.</p>
+<div class="row"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" id="import-confirm" value="confirm">Importar</button></div>
+</form>
+</dialog>
+<script>
+'use strict';
+// ===== Constantes =====
+const APP_NAME = 'nano-meds';
+const KEY = `${APP_NAME}:data`;
+const VERSION = 1;
+const MAX_MEDS = 30;
+const MAX_PER_DAY = 6;
+const HISTORY_DAYS = 30;
+const EXPORT_FORMAT = 1;
+const MAX_IMPORT_BYTES = 1_000_000;
+const UNDO_KEY = `${APP_NAME}:undo`;
+const BACKUP_KEY = `${KEY}:backup`;
+const $ = (id) => document.getElementById(id);
+
+// ===== Estado =====
+// meds: [{id, name, dose, perDay, createdAt}]; takes: [{id, medId, at}], uma por dose tomada.
+let backupNotice = false;
+let pendingImport = null;
+let state = loadState();
+let currentDay = dayKey(Date.now());
+
+// ===== Persistência =====
+// Dados que esta versão não sabe ler são copiados para BACKUP_KEY antes de qualquer gravação.
+// Ao mudar o formato salvo, suba VERSION e leia a versão anterior em vez de descartá-la.
+function emptyState() { return { meds: [], takes: [] }; }
+function loadState() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw === null) return emptyState();
+    const parsed = JSON.parse(raw);
+    if (isSupported(parsed)) return cleanState(parsed.meds, parsed.takes);
+  } catch { if (raw === null) return emptyState(); }
+  backupRaw(raw);
+  return emptyState();
+}
+function backupRaw(raw) {
+  try { if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw); backupNotice = true; }
+  catch { /* Sem armazenamento não há como preservar; o aviso de armazenamento cobre o caso ao salvar. */ }
+}
+function isSupported(data) { return data?.version === VERSION && Array.isArray(data.meds) && Array.isArray(data.takes); }
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...state })); $('storage-warning').hidden = true; }
+  catch { $('storage-warning').hidden = false; }
+}
+
+// ===== Domínio =====
+function validMed(m) {
+  return m && typeof m.id === 'string' && typeof m.name === 'string' && m.name.trim().length > 0 && m.name.length <= 40 &&
+    typeof m.dose === 'string' && m.dose.length <= 30 && Number.isInteger(m.perDay) && m.perDay >= 1 && m.perDay <= MAX_PER_DAY &&
+    Number.isFinite(m.createdAt) && m.createdAt > 0;
+}
+function validTake(t) { return t && typeof t.id === 'string' && typeof t.medId === 'string' && Number.isFinite(t.at) && t.at > 0; }
+function dayKey(at) { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function startOfDay(at) { const d = new Date(at); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function historyCutoff() { const d = new Date(startOfDay(Date.now())); d.setDate(d.getDate() - (HISTORY_DAYS - 1)); return d.getTime(); }
+// Normaliza tudo o que entra (armazenamento, importação): descarta o inválido, doses de remédio
+// inexistente, doses fora da janela de histórico e doses além de perDay no mesmo dia.
+function cleanState(meds, takes) {
+  const cleanMeds = meds.filter(validMed).slice(0, MAX_MEDS)
+    .map(({ id, name, dose, perDay, createdAt }) => ({ id, name: name.trim(), dose: dose.trim(), perDay, createdAt }));
+  const byId = new Map(cleanMeds.map((m) => [m.id, m]));
+  const cutoff = historyCutoff(), perDayCount = new Map(), cleanTakes = [];
+  for (const t of takes.filter(validTake).sort((a, b) => a.at - b.at)) {
+    const med = byId.get(t.medId);
+    if (!med || t.at < cutoff) continue;
+    const slot = `${t.medId}|${dayKey(t.at)}`, count = perDayCount.get(slot) ?? 0;
+    if (count >= med.perDay) continue;
+    perDayCount.set(slot, count + 1);
+    cleanTakes.push({ id: t.id, medId: t.medId, at: t.at });
+  }
+  return { meds: cleanMeds, takes: cleanTakes };
+}
+function takesOn(medId, key) { return state.takes.filter((t) => t.medId === medId && dayKey(t.at) === key); }
+function addMed(name, dose, perDay) {
+  if (state.meds.length >= MAX_MEDS) return false;
+  state.meds.push({ id: crypto.randomUUID(), name: name.trim(), dose: dose.trim(), perDay, createdAt: Date.now() });
+  commit();
+  return true;
+}
+function removeMed(id) {
+  state.meds = state.meds.filter((m) => m.id !== id);
+  state.takes = state.takes.filter((t) => t.medId !== id);
+  commit();
+}
+function takeDose(med) {
+  if (takesOn(med.id, dayKey(Date.now())).length >= med.perDay) return;
+  state.takes.push({ id: crypto.randomUUID(), medId: med.id, at: Date.now() });
+  commit();
+}
+function undoDose(med) {
+  const last = takesOn(med.id, dayKey(Date.now())).at(-1);
+  if (!last) return;
+  state.takes = state.takes.filter((t) => t.id !== last.id);
+  commit();
+}
+// Toda alteração do usuário passa por aqui: limpa a janela, invalida o desfazer da importação e salva.
+function commit() {
+  state = cleanState(state.meds, state.takes);
+  clearImportUndo(); persist(); render();
+}
+
+// ===== Interface =====
+const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const dayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+function medLabel(med) { return med.dose ? `${med.name} · ${med.dose}` : med.name; }
+function render() {
+  const today = dayKey(Date.now());
+  renderSummary(today); renderMeds(today); renderWeek(); renderManage();
+}
+function renderSummary(today) {
+  const expected = state.meds.reduce((sum, m) => sum + m.perDay, 0);
+  const taken = state.meds.reduce((sum, m) => sum + takesOn(m.id, today).length, 0);
+  $('today-count').textContent = expected ? `${taken}/${expected}` : '0';
+  $('today-note').textContent = !expected ? 'Cadastre um remédio para começar'
+    : taken >= expected ? 'Todas as doses de hoje foram marcadas'
+    : `Falta${expected - taken > 1 ? 'm' : ''} ${expected - taken} dose${expected - taken > 1 ? 's' : ''} hoje`;
+  $('meds-card').hidden = !state.meds.length;
+}
+function renderMeds(today) {
+  const items = state.meds.map((med) => {
+    const taken = takesOn(med.id, today);
+    const li = document.createElement('li');
+    const name = document.createElement('span'); name.className = 'med-name'; name.textContent = medLabel(med);
+    const capsules = document.createElement('div'); capsules.className = 'capsules';
+    for (let i = 0; i < med.perDay; i++) capsules.append(capsuleButton(med, i, taken.length));
+    const times = document.createElement('small'); times.className = 'times';
+    if (taken.length) times.textContent = `Marcadas às ${taken.map((t) => timeFmt.format(t.at)).join(', ')}`;
+    li.append(name, capsules, times);
+    if (taken.length >= med.perDay) { const done = document.createElement('small'); done.className = 'done-note'; done.textContent = 'Completo hoje'; li.append(done); }
+    return li;
+  });
+  $('meds').replaceChildren(...items);
+}
+function capsuleButton(med, index, takenCount) {
+  const button = document.createElement('button');
+  const isTaken = index < takenCount;
+  button.type = 'button'; button.className = 'capsule';
+  button.textContent = isTaken ? '✓' : String(index + 1);
+  button.setAttribute('aria-pressed', String(isTaken));
+  button.setAttribute('aria-label', isTaken
+    ? `${med.name}: dose ${index + 1} de ${med.perDay} marcada. Tocar desfaz a última dose`
+    : `${med.name}: marcar dose ${takenCount + 1} de ${med.perDay}`);
+  button.addEventListener('click', () => (isTaken ? undoDose(med) : takeDose(med)));
+  return button;
+}
+function renderWeek() {
+  const rows = [];
+  for (let back = 0; back < 7; back++) {
+    const date = new Date(startOfDay(Date.now())); date.setDate(date.getDate() - back);
+    const key = dayKey(date.getTime()), endOfDay = date.getTime() + 86_400_000;
+    // Só conta remédios que já existiam naquele dia.
+    const meds = state.meds.filter((m) => m.createdAt < endOfDay);
+    if (!meds.length) continue;
+    const parts = meds.map((m) => ({ med: m, count: takesOn(m.id, key).length }));
+    const taken = parts.reduce((s, p) => s + p.count, 0), expected = meds.reduce((s, m) => s + m.perDay, 0);
+    const li = document.createElement('li');
+    const day = document.createElement('span'); day.className = 'day';
+    day.textContent = back === 0 ? 'Hoje' : back === 1 ? 'Ontem' : dayFmt.format(date);
+    const detail = document.createElement('small'); detail.className = 'detail';
+    detail.textContent = parts.map((p) => `${p.med.name} ${p.count}/${p.med.perDay}`).join(' · ');
+    day.append(detail);
+    const count = document.createElement('span'); count.className = 'count';
+    count.textContent = `${taken}/${expected}`;
+    li.append(day, count);
+    rows.push(li);
+  }
+  $('week').replaceChildren(...rows);
+  if (!rows.length) $('week').textContent = 'Sem doses registradas ainda.';
+}
+function renderManage() {
+  const items = state.meds.map((med) => {
+    const li = document.createElement('li');
+    const info = document.createElement('span');
+    const strong = document.createElement('strong'); strong.textContent = medLabel(med);
+    const detail = document.createElement('small'); detail.textContent = ` · ${med.perDay}× ao dia`;
+    info.append(strong, detail);
+    const remove = document.createElement('button');
+    remove.className = 'btn mini'; remove.type = 'button'; remove.textContent = 'Excluir';
+    remove.setAttribute('aria-label', `Excluir ${med.name}`);
+    remove.addEventListener('click', () => { if (confirm(`Excluir ${med.name} e as doses marcadas dele?`)) removeMed(med.id); });
+    li.append(info, remove);
+    return li;
+  });
+  $('manage-list').replaceChildren(...items);
+  if (!items.length) $('manage-list').textContent = 'Nenhum remédio cadastrado.';
+}
+function bindEvents() {
+  $('add-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = $('med-name');
+    if (!name.value.trim()) { name.setCustomValidity('Informe o nome do remédio.'); name.reportValidity(); return; }
+    if (!addMed(name.value, $('med-dose').value, Number($('med-per-day').value))) { name.setCustomValidity(`Limite de ${MAX_MEDS} remédios.`); name.reportValidity(); return; }
+    name.value = ''; $('med-dose').value = ''; $('med-per-day').value = '1';
+  });
+  $('med-name').addEventListener('input', (event) => event.target.setCustomValidity(''));
+}
+// ===== Virada do dia =====
+// O timer pode ser suspenso em segundo plano; foco e visibilidade cobrem o retorno.
+function checkDayChange() {
+  const today = dayKey(Date.now());
+  if (today === currentDay) return;
+  currentDay = today;
+  state = cleanState(state.meds, state.takes);
+  persist(); render();
+}
+function scheduleMidnight() {
+  const next = new Date(); next.setHours(24, 0, 1, 0);
+  setTimeout(() => { checkDayChange(); scheduleMidnight(); }, next.getTime() - Date.now());
+}
+function bindDayChange() {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayChange(); });
+  window.addEventListener('focus', checkDayChange);
+  scheduleMidnight();
+}
+
+// ===== Dados: exportar e importar =====
+function setDataMessage(message) { $('data-message').textContent = message; }
+function hasImportUndo() { try { return localStorage.getItem(UNDO_KEY) !== null; } catch { return false; } }
+// Qualquer alteração do usuário invalida o desfazer, para a restauração nunca apagar dado novo.
+function clearImportUndo() {
+  try { localStorage.removeItem(UNDO_KEY); } catch { /* Sem armazenamento não há chave para apagar. */ }
+  $('undo-import').hidden = true;
+}
+async function exportData() {
+  const date = new Date(), pad = (n) => String(n).padStart(2, '0');
+  const name = `${APP_NAME}-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`;
+  const payload = { app: APP_NAME, format: EXPORT_FORMAT, exportedAt: date.toISOString(), data: { version: VERSION, ...state } };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); setDataMessage('Arquivo exportado.'); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setDataMessage(`Arquivo ${name} salvo.`);
+}
+async function readImportFile(file) {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('Arquivo grande demais (máximo de 1 MB).');
+  let payload;
+  try { payload = JSON.parse(await file.text()); } catch { throw new Error('O arquivo não é um backup válido (JSON inválido).'); }
+  if (!payload || typeof payload !== 'object') throw new Error(`O arquivo não é um backup do ${APP_NAME}.`);
+  if (payload.app !== APP_NAME) throw new Error(typeof payload.app === 'string' ? `Este arquivo é do ${payload.app}, não do ${APP_NAME}.` : `O arquivo não é um backup do ${APP_NAME}.`);
+  if (payload.format !== EXPORT_FORMAT || !isSupported(payload.data)) throw new Error('Este backup foi feito por outra versão do app e não pode ser importado aqui.');
+  return payload.data;
+}
+// Calcula a mesclagem sem gravar nada; a prévia mostra o resultado antes da confirmação.
+// Remédios e doses são identificados pelo id: o que já existe aqui é mantido como está.
+function planImport(data) {
+  const medIds = new Set(state.meds.map((m) => m.id)), takeIds = new Set(state.takes.map((t) => t.id));
+  const freshMeds = data.meds.filter((m) => validMed(m) && !medIds.has(m.id));
+  const freshTakes = data.takes.filter((t) => validTake(t) && !takeIds.has(t.id));
+  const next = cleanState([...state.meds, ...freshMeds], [...state.takes, ...freshTakes]);
+  const addedMeds = next.meds.length - state.meds.length;
+  const addedTakes = next.takes.length - state.takes.length;
+  const existing = data.meds.filter((m) => medIds.has(m?.id)).length + data.takes.filter((t) => takeIds.has(t?.id)).length;
+  const total = data.meds.length + data.takes.length;
+  return { next, total, addedMeds, addedTakes, existing, ignored: Math.max(0, total - addedMeds - addedTakes - existing) };
+}
+function showImportPreview(plan) {
+  const parts = [`Itens no arquivo: ${plan.total}`, `Remédios novos: ${plan.addedMeds}`, `Doses novas: ${plan.addedTakes}`, `Já existentes: ${plan.existing}`];
+  if (plan.ignored) parts.push(`Ignorados (inválidos, além do limite ou com mais de ${HISTORY_DAYS} dias): ${plan.ignored}`);
+  const any = plan.addedMeds + plan.addedTakes > 0;
+  $('import-summary').textContent = parts.join(' · ');
+  $('import-empty').hidden = any;
+  $('import-confirm').hidden = !any;
+  $('import-dialog').returnValue = '';
+  $('import-dialog').showModal();
+}
+function applyImport(plan) {
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify({ version: VERSION, ...state })); }
+  catch { setDataMessage('Não foi possível preparar o desfazer; a importação foi cancelada.'); return; }
+  state = plan.next;
+  persist(); render();
+  $('undo-import').hidden = false;
+  setDataMessage(`Importação concluída: ${plan.addedMeds} remédio(s) e ${plan.addedTakes} dose(s) novos.`);
+}
+function undoImport() {
+  let previous = null;
+  try { previous = JSON.parse(localStorage.getItem(UNDO_KEY)); } catch { previous = null; }
+  if (!isSupported(previous)) { clearImportUndo(); setDataMessage('Não há importação para desfazer.'); return; }
+  state = cleanState(previous.meds, previous.takes);
+  persist(); clearImportUndo(); render();
+  setDataMessage('Importação desfeita.');
+}
+function bindDataEvents() {
+  $('export-data').addEventListener('click', () => { exportData().catch((error) => setDataMessage(`Falha ao exportar: ${error.message}`)); });
+  $('import-data').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    try { pendingImport = planImport(await readImportFile(file)); setDataMessage(''); showImportPreview(pendingImport); }
+    catch (error) { setDataMessage(error.message); }
+  });
+  $('import-dialog').addEventListener('close', () => {
+    if ($('import-dialog').returnValue === 'confirm' && pendingImport) applyImport(pendingImport);
+    pendingImport = null;
+  });
+  $('undo-import').addEventListener('click', undoImport);
+  $('undo-import').hidden = !hasImportUndo();
+  $('backup-warning').hidden = !backupNotice;
+}
+
+// ===== Instalação e offline =====
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Service Worker indisponível:', error));
+}
+function initInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !('popover' in HTMLElement.prototype)) return;
+  const panel = $('install-panel'), now = $('install-now');
+  let deferred = null;
+  $('install-open').hidden = false;
+  window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); deferred = event; now.hidden = false; });
+  now.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt(); await deferred.userChoice;
+    deferred = null; now.hidden = true; panel.hidePopover();
+  });
+  window.addEventListener('appinstalled', () => { $('install-open').hidden = true; panel.hidePopover(); });
+}
+
+// ===== Init =====
+render(); bindEvents(); bindDayChange(); bindDataEvents(); registerServiceWorker(); initInstall();
+</script>
+</body>
+</html>

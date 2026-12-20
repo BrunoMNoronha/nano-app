@@ -1,0 +1,32 @@
+{
+  "id": "./nano-meds.html",
+  "name": "nano-meds",
+  "short_name": "nano-meds",
+  "description": "Gestão de remédios com marcação de doses diárias.",
+  "lang": "pt-BR",
+  "start_url": "./nano-meds.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf2f5",
+  "theme_color": "#fbf2f5",
+  "icons": [
+    {
+      "src": "./icons/meds-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/meds-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/meds-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
