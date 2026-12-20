@@ -1,0 +1,32 @@
+{
+  "id": "./nano-pdv.html",
+  "name": "nano-pdv",
+  "short_name": "nano-pdv",
+  "description": "Ponto de venda com estoque, formas de pagamento e fechamento de caixa.",
+  "lang": "pt-BR",
+  "start_url": "./nano-pdv.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf5f0",
+  "theme_color": "#fbf5f0",
+  "icons": [
+    {
+      "src": "./icons/pdv-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/pdv-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/pdv-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
