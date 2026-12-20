@@ -26,7 +26,7 @@ A restrição é o produto. Cada app caber em um único `.html` parece arbitrár
 
 No momento o repositório contém os seguintes apps:
 
-`nano-meds.html` — Gestão de remédios com marcação de doses diárias. Você cadastra cada remédio (nome, dosagem, frequência), e o app gera cápsulas tocáveis para registrar cada dose tomada ao longo do dia. As cápsulas resetam automaticamente na virada do dia, e o histórico recente fica armazenado localmente para futuras visualizações de adesão.
+`index.html` — Página inicial com acesso aos apps, botão de instalação no celular e download do HTML de cada app.
 
 `nano-water.html` — Registro de hidratação diária com meta configurável. Botões rápidos (200/300/500 ml) ou valor livre, anel de progresso do dia, desfazer o último registro e barras dos últimos 7 dias; o histórico dos últimos 30 dias (incluindo hoje) fica salvo localmente, com virada automática pela data local e aviso se o armazenamento falhar.
 
@@ -41,36 +41,38 @@ Há três caminhos, do mais simples ao mais profissional, e todos funcionam.
 **1. Aberto direto do disco.** Clone o repositório e dê duplo clique em qualquer arquivo `.html`. Ele abre no navegador padrão e roda. Funciona via protocolo `file://` sem servidor algum.
 
 ```bash
-git clone https://github.com/SEU-USUARIO/nano-app.git
+git clone https://github.com/BrunoMNoronha/nano-app.git
 cd nano-app
 # Agora abra qualquer .html no navegador
 ```
 
-**2. Servidor local para desenvolvimento.** Algumas APIs do navegador (Service Workers, por exemplo, em apps futuros) exigem `http://` ou `https://`. Para isso, qualquer servidor estático resolve:
+**2. Servidor local para desenvolvimento.** Algumas APIs do navegador (como o Service Worker, que habilita instalação e uso offline) exigem `http://` ou `https://`. Para isso, qualquer servidor estático resolve:
 
 ```bash
 # Com Python (já vem instalado em macOS e Linux)
 python3 -m http.server 8000
 
-# Ou com Node, se preferir
-npx serve
-
 # Acesse http://localhost:8000
 ```
 
-**3. Publicação gratuita via GitHub Pages.** Em **Settings → Pages**, ative o Pages apontando para a branch principal e a raiz (`/`). Em poucos minutos cada arquivo `.html` vira uma URL pública. Por exemplo: `https://SEU-USUARIO.github.io/nano-app/nano-meds.html`. Adicione essa URL à tela inicial do celular e o app fica indistinguível de um aplicativo nativo instalado.
+**3. Publicação gratuita via GitHub Pages.** Em **Settings → Pages**, ative o Pages apontando para a branch principal e a raiz (`/`). Em poucos minutos cada arquivo `.html` vira uma URL pública. Por exemplo: `https://BrunoMNoronha.github.io/nano-app/nano-meds.html`. Adicione essa URL à tela inicial do celular e o app fica indistinguível de um aplicativo nativo instalado.
+
+### Instalar e usar offline
+
+Servido por `https://` (GitHub Pages, Vercel) ou por `http://localhost`, cada página oferece o botão **Instalar app**, que abre um painel com o botão nativo de instalação, quando o navegador o permite, e as instruções para Android (Chrome) e iPhone (Safari). O `sw.js` guarda as páginas em cache e permite abrir os apps sem conexão. Aberto direto do disco (`file://`) não há instalação nem Service Worker, mas os apps continuam funcionando. **Ao publicar uma nova versão, suba `CACHE_VERSION` em `sw.js`** para renovar o cache offline. Na página inicial, o link **Baixar HTML** salva o arquivo de cada app; os seus dados ficam no `localStorage` do navegador e não vão no download.
 
 ## Estrutura do repositório
 
-A estrutura é deliberadamente plana. Cada nano-app é um arquivo na raiz, com nome no padrão `nano-[domínio].html`. Documentação adicional vai em `docs/`, mas não é obrigatória para nano-apps simples.
+A estrutura é deliberadamente plana. Cada nano-app é um único arquivo `.html` na raiz, com nome no padrão `nano-[domínio].html`. Arquivos de suporte à instalação e ao uso offline (manifests, `sw.js` e `icons/`) ficam na raiz e não contam como apps.
 
 ```
 nano-app/
-├── nano-meds.html        # Gestão de remédios e doses
-├── nano-water.html       # Hidratação diária e histórico
-├── nano-weight.html      # Pesagens e diagnóstico BLE
-├── docs/                 # Convenções e notas de design (opcional)
-├── LICENSE
+├── index.html                # Página inicial (acesso, instalação, download)
+├── nano-water.html           # Hidratação diária e histórico
+├── nano-weight.html          # Pesagens e diagnóstico BLE
+├── manifest*.webmanifest     # Manifests (index, water, weight)
+├── sw.js                     # Service Worker (cache offline)
+├── icons/                    # Ícones PNG dos apps
 └── README.md
 ```
 
@@ -110,12 +112,12 @@ Para ajustes em apps existentes (correções, melhorias de UX, otimizações), o
 
 A lista abaixo são ideias planejadas, sem ordem fixa nem compromisso de prazo. Servem mais para indicar a direção e convidar contribuições do que para prometer entregas.
 
-`nano-meds` — pronto. `nano-water` — pronto (meta, registros, desfazer e histórico local). `nano-weight` — pronto para testes com balança real. `nano-mood` — diário de humor em uma nota rápida por dia, com visualização semanal. `nano-habits` — checklist de hábitos diários com streak. `nano-budget` — registro de gastos pessoais ultraleve. `nano-timer` — pomodoro minimalista sem distração visual. Sugestões de novos apps são bem-vindas via Issues.
+`nano-meds` — planejado: gestão de remédios com marcação de doses diárias (cadastro de nome, dosagem e frequência, cápsulas que resetam na virada do dia e histórico local). `nano-water` — pronto (meta, registros, desfazer e histórico local). `nano-weight` — pronto para testes com balança real. `nano-mood` — diário de humor em uma nota rápida por dia, com visualização semanal. `nano-habits` — checklist de hábitos diários com streak. `nano-budget` — registro de gastos pessoais ultraleve. `nano-timer` — pomodoro minimalista sem distração visual. Sugestões de novos apps são bem-vindas via Issues.
 
 ## Licença
 
-Distribuído sob a licença **MIT**. Veja o arquivo `LICENSE` para o texto completo. Resumindo o espírito: você pode usar, copiar, modificar e redistribuir os arquivos, inclusive em projetos comerciais, contanto que mantenha o aviso de copyright e a licença nos derivados. Não há garantias.
+Distribuído sob a licença **MIT**. O arquivo `LICENSE` com o texto completo ainda será adicionado ao repositório. Resumindo o espírito: você pode usar, copiar, modificar e redistribuir os arquivos, inclusive em projetos comerciais, contanto que mantenha o aviso de copyright e a licença nos derivados. Não há garantias.
 
 ---
 
-*Mantido por [seu nome aqui].*
+*Mantido por BrunoMNoronha.*
