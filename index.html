@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Utilitários simples, sem conta. Acesse os aplicativos do nano-app.">
+<meta name="theme-color" content="#fbfcfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101b21" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:,">
+<title>nano-app</title>
+<!-- Icons: Tabler Icons (droplet, scale-outline), https://github.com/tabler/tabler-icons.
+MIT License
+
+Copyright (c) 2020-2026 Paweł Kuna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<style>
+/* ===== Tokens ===== */
+:root {
+  color-scheme: light dark;
+  --bg: #fbfcfd;
+  --ink: #13212e;
+  --muted: #38495a;
+  --link: #1465bd;
+  --water: #1465bd;
+  --water-soft: #dfebf7;
+  --weight: #087265;
+  --weight-soft: #d8efeb;
+  --on-water: #fff;
+  --on-weight: #fff;
+  --radius: 18px;
+  --tap: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101b21;
+    --ink: #edf4f7;
+    --muted: #bbcbd6;
+    --link: #8abbff;
+    --water: #83baff;
+    --water-soft: #1b3047;
+    --weight: #69d9c4;
+    --weight-soft: #25443e;
+    --on-water: #102035;
+    --on-weight: #10201d;
+  }
+}
+/* ===== Base ===== */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+a { color: var(--link); text-underline-offset: .14em; }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+/* ===== Layout ===== */
+.app { max-width: 560px; margin: 0 auto; min-height: 100dvh; padding: 54px 8px 32px; }
+header { padding: 0 8px; margin-bottom: 36px; }
+h1 { font-size: clamp(2.25rem, 9vw, 2.6rem); line-height: 1.07; font-weight: 800; letter-spacing: -.045em; margin: 0 0 8px; }
+header p { margin: 0; font-size: 1.125rem; color: var(--muted); }
+main { display: grid; gap: 16px; }
+.card { background: var(--soft); border-radius: var(--radius); padding: 20px 14px 22px; display: grid; gap: 20px; }
+.water { --accent: var(--water); --soft: var(--water-soft); --on: var(--on-water); }
+.weight { --accent: var(--weight); --soft: var(--weight-soft); --on: var(--on-weight); }
+.info { padding: 0 8px; }
+.icon { display: block; width: 64px; height: 64px; color: var(--accent); background: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; margin: 0 0 6px; }
+.water .icon { --icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M7.502%2019.423c2.602%202.105%206.395%202.105%208.996%200c2.602%20-2.105%203.262%20-5.708%201.566%20-8.546l-4.89%20-7.26c-.42%20-.625%20-1.287%20-.803%20-1.936%20-.397a1.376%201.376%200%200%200%20-.41%20.397l-4.893%207.26c-1.695%202.838%20-1.035%206.441%201.567%208.546%22%20%2F%3E%20%3C%2Fsvg%3E%20'); }
+.weight .icon { --icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M3%207a4%204%200%200%201%204%20-4h10a4%204%200%200%201%204%204v10a4%204%200%200%201%20-4%204h-10a4%204%200%200%201%20-4%20-4v-10%22%20%2F%3E%20%3Cpath%20d%3D%22M12%207c1.956%200%203.724%20.802%205%202.095l-2.956%202.904a3%203%200%200%200%20-2.038%20-.799a3%203%200%200%200%20-2.038%20.798l-2.956%20-2.903a6.979%206.979%200%200%201%205%20-2.095%22%20%2F%3E%20%3C%2Fsvg%3E%20'); }
+h2 { font-size: clamp(1.7rem, 7.5vw, 2rem); font-weight: 800; line-height: 1.13; letter-spacing: -.035em; margin: 0 0 5px; }
+.info p { color: var(--muted); font-size: 1.02rem; line-height: 1.4; margin: 0; }
+/* ===== Interactions ===== */
+.open {
+  display: flex; align-items: center; justify-content: center;
+  min-height: var(--tap); padding: 10px 16px; border-radius: 11px;
+  background: var(--accent); color: var(--on); font-size: 1.125rem; font-weight: 750;
+  text-decoration: none;
+}
+.open:active { transform: scale(.99); }
+@media (hover: hover) { .open:hover { filter: brightness(.94); } }
+footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 0 10px; color: var(--muted); font-size: .875rem; margin: 36px 10px 0; text-align: center;
+}
+footer a { min-height: var(--tap); display: inline-flex; align-items: center; }
+@media (min-width: 560px) {
+  .app { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .open:active { transform: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>nano-app</h1>
+    <p>Utilitários simples, sem conta.</p>
+  </header>
+  <main aria-label="Aplicativos disponíveis">
+    <article class="card water" aria-labelledby="water-title">
+      <div class="info">
+        <span class="icon" aria-hidden="true"></span>
+        <h2 id="water-title">Hidratação</h2>
+        <p>Registre seu consumo de água.</p>
+      </div>
+      <a class="open" href="./nano-water.html" aria-label="Abrir Hidratação">Abrir</a>
+    </article>
+    <article class="card weight" aria-labelledby="weight-title">
+      <div class="info">
+        <span class="icon" aria-hidden="true"></span>
+        <h2 id="weight-title">Pesagens</h2>
+        <p>Acompanhe seus registros de peso.</p>
+      </div>
+      <a class="open" href="./nano-weight.html" aria-label="Abrir Pesagens">Abrir</a>
+    </article>
+  </main>
+  <footer>
+    <span>Dados salvos localmente.</span>
+    <a href="https://github.com/BrunoMNoronha/nano-app">Ver código no GitHub</a>
+  </footer>
+</div>
+</body>
+</html>
