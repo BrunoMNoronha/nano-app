@@ -42,7 +42,8 @@ function palette(accent, accentDark) {
   light.ON = contrast('#ffffff', accent) >= 4.5 ? '#ffffff' : light.INK;
   const dark = {
     BG: mix(accentDark, '#0b1013', .06), CARD: mix(accentDark, '#0b1013', .13), INK: mix(accentDark, '#ffffff', .07),
-    MUTED: mix(accentDark, '#ffffff', .3), LINE: mix(accentDark, '#0b1013', .28), ACCENT: accentDark,
+    // Cinza com um toque do acento: mais claro que o texto apagado, mas visivelmente abaixo do texto principal.
+    MUTED: mix(accentDark, '#d0d0d0', .35), LINE: mix(accentDark, '#0b1013', .28), ACCENT: accentDark,
   };
   dark.SOFT = mix(accentDark, dark.BG, .2);
   dark.ON = mix(accentDark, '#0b1013', .1);
@@ -89,7 +90,9 @@ function updateServiceWorker(source, files) {
 
 // ===== index.html (impresso, não aplicado) =====
 function iconDataUri(svg) {
+  // O SVG bruto do repositório do Tabler começa com um comentário de metadados (tags, versão).
   const clean = svg
+    .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<path[^>]*stroke="none"[^>]*\/>/g, '')
     .replace(/\s(class|width|height)="[^"]*"/g, (m, name) => (name === 'class' ? '' : m))
     .replace(/stroke="currentColor"/g, 'stroke="black"')
